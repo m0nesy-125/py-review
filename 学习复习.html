@@ -62,7 +62,7 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
 <body>
 <header>
 <h1>Python 学习复习</h1>
-<div class="sub">共 148 篇 · 最后生成 2026-12-05</div>
+<div class="sub">共 150 篇 · 最后生成 2026-12-09</div>
 <input id="q" type="search" placeholder="搜索关键词，如 SQL、argv、Git…" autocomplete="off">
 <div class="chips"><button class="chip on" data-kind="全部">全部</button><button class="chip" data-kind="其他">其他</button><button class="chip" data-kind="进度">进度</button><button class="chip" data-kind="SQL">SQL</button><button class="chip" data-kind="复习">复习</button><button class="chip" data-kind="HTTP">HTTP</button><button class="chip" data-kind="HTTP · 复测">HTTP · 复测</button><button class="chip" data-kind="SQL · 复测">SQL · 复测</button><button class="chip" data-kind="Git · 复测">Git · 复测</button><button class="chip" data-kind="易错点">易错点</button><button class="chip" data-kind="Python 基础">Python 基础</button><button class="chip" data-kind="Git">Git</button><button class="chip" data-kind="其他 · 复测">其他 · 复测</button></div>
 </header>
@@ -71,7 +71,7 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
 &gt; 开课必须先读本文件；`progress.md` 只保存完整历史。
 &gt; **本文件是 `next_start` 的唯一来源。**
 
-- 更新时间：2026-12-05 13:07
+- 更新时间：2026-12-09 22:36
 - 运行模式：**pc-a / pc-b / u 盘三方已一致**（pc-a 于 2026-11-26 20:36 pull，`status` 退出 0）
 - 活跃学习电脑：pc-b（白天，`qy`）/ pc-a（晚间，` `）
 - pc-a 路径：`学习目录\learning`
@@ -195,6 +195,16 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
 
 - 开课前过错题本 4 条自查 + 5 条 fastapi/sql 自查（sql 完整、参数元组、commit 位置、rowcount、空格）。
 
+| **12-10：papertrack m2-3（按标签查论文 + 删除关联）**，约 40 分钟
+
+- `get /tags/{tid}/papers`：返回该标签下的论文列表 `{ items :[...],  total :n}`；标签不存在 → 404（反向 join，和 m2-2 对称）
+- `delete /papers/{pid}/tags/{tid}`：删除关联，成功 **204**；关联不存在 → 404
+- 测试 +1（共 7）：打完标签后按标签查得到、删关联后再查不到
+- **顺手补**：`get_db()` 加 `pragma foreign_keys = on`，重启后确认 `pragma foreign_keys` 为 1
+
+- 开课前自查：路径参数与 body 参数的类型标注、`rowcount` 只用于写操作、sql 空格与拼写。
+- 复习周已过，进入项目主线；每周复盘替代每日默写。
+
 ## 薄弱点（下次优先）
 
 1. **fastapi 代码结构**：同一路径不能注册两次；路径里的 `{sku}` 必须在函数签名里；`depends` 只能写在路由参数里；
@@ -209,34 +219,32 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
 
 ## next_start（唯一）
 
-**papertrack m2-2：`paper_tags` 关联 + 打标签 + 查论文标签（约 45 分钟）**
+**papertrack m2-4：`patch /papers/{pid}/status` + 让 `put` 的定时炸弹现形（约 40 分钟）**
 
-- 目录：`learning/projects/papertrack/`，端口 **8008**；m1 全部 + m2-1 已通过并提交（`3f504f6`）
-- 你要写（我只指导、不代写）：
-  1. 建表 `paper_tags(paper_id integer, tag_id integer, primary key(paper_id, tag_id), foreign key(paper_id) references papers(id), foreign key(tag_id) references tags(id))`（加进 `init()`）；
-  2. `post /papers/{pid}/tags`：body `{ name :  llm }`；标签不存在就**先建**，再建关联；已关联则**幂等返回 200**（不报错）；成功返回 `{ paper_id :...,  tag_id :...,  name :...}`；
-  3. `get /papers/{pid}/tags`：返回该论文的标签列表 `{ items :[{ id :1, name : llm }],  total :n}`（联表查）；
-  4. 测试 +1：给临时论文打标签 → 201/200，再查 → 含该标签；重复打同一标签 → 200 且不重复。
+- 目录：`learning/projects/papertrack/`，端口 **8008**；m2-1～m2-3 已通过并提交（`a15a85a`）
+- 任务分两步，**顺序不能换**：
+  1. 新增 `patch /papers/{pid}/status`：body `{ status :  reading }`，校验只允许 `unread` / `reading` / `done`（其他值 → **422** 或 **400**，你定）；`update` + `rowcount==0` → 404；返回 `{ id :...,  status :...}`；
+  2. **复现定时炸弹**：先 patch 某篇为 `reading`，再 `put /papers/{pid}` 只改 `title`——观察返回体里 `status` 是 ` unread `（硬编码）还是 ` reading `（真实值）。**你会看到它说谎**，然后修掉（用 `returning` 或更新后再查一次），并把 `# todo(m2)` 注释删掉。
 - 验收（我跑 5 条）：
-  - `post /papers/ /tags { name : nlp-  }` → 成功，返回 tag_id；
-  - 再 `get /papers/ /tags` → 含该标签；
-  - 重复打同一标签 → 200，且列表里仍只有一条；
-  - `get /papers/ /tags` → 404；
-  - `pytest -q` → **6 passed**。
-- 新知识：**复合主键**（两列一起唯一）、`insert or ignore`（幂等插入）、联表 `join paper_tags`。
-- 易错点：`primary key(a, b)` 是**表级**约束，要写在列定义之后；打标签前先确认论文存在。
+  - `patch status=reading` → 200；再 `get` → `reading`；
+  - `patch status=bogus` → 422/400；
+  - `patch /papers/999999/status` → 404；
+  - `put` 只改 title 后，返回体与 `get` 的 `status` **都是 `reading`**（炸弹已拆）；
+  - `pytest -q` → **8 passed**（patch 加 1 个测试）。
+- 这一步的意义：**接口不能返回自己编的数据**——返回体要么来自数据库，要么来自这次请求本身，不能“想当然”。
 - 参考：`learning/projects/papertrack/plan.md` 第三节。
+
 ## 同步与备份（当前）
 
 - 三方一致（pc-a 于 2026-11-26 20:36 pull，522 文件，`diff=0`），详见 `sync_status.md`；
 - 同步程序：三方均为 `f984cbe9…`（v5 + 备份排除补丁，37/37 测试）；
 - 备份：`pc-a_20261124_1333`、`pc-a_20261124_1832`、`usb_20261124_1833`、pc-b 首次接入前备份（`d:\_sync_backup\pc-b-20261125_0821\`）。
 ">
-<summary><span class="date">12-05 13:06</span><span>CURRENT_STATE</span><span class="kind">其他</span></summary>
+<summary><span class="date">12-09 22:35</span><span>CURRENT_STATE</span><span class="kind">其他</span></summary>
 <div class="body"><p>﻿# CURRENT_STATE</p>
 <blockquote>开课必须先读本文件；<code>PROGRESS.md</code> 只保存完整历史。</blockquote>
 <blockquote><strong>本文件是 <code>NEXT_START</code> 的唯一来源。</strong></blockquote>
-<ul><li>更新时间：2026-12-05 13:07</li><li>运行模式：<strong>PC-A / PC-B / U 盘三方已一致</strong>（PC-A 于 2026-11-26 20:36 pull，<code>status</code> 退出 0）</li><li>活跃学习电脑：PC-B（白天，<code>QY</code>）/ PC-A（晚间，<code>&lt;本机&gt;</code>）</li><li>PC-A 路径：<code>学习目录\learning</code></li><li>PC-B 路径：<code>学习目录\learning</code>（已核验）</li><li>U 盘：自动探测（PC-A <code>E:</code>，PC-B <code>H:</code>）</li><li><strong>Git 约定（2026-12-04 学员决定）</strong>：<strong>只在 PC-A 上 <code>git commit</code></strong>；PC-B 不 <code>git init</code>、不提交，只写文件，改动经 <code>sync.py</code> 回传 PC-A 后再由 PC-A 统一提交。（原因：<code>sync.py</code> 排除 <code>.git</code>，两机各自 init 会分叉。）</li><li>自动同步：<strong>已启用</strong>（sync.py SHA <code>f984cbe9…</code>）；两机各有独立基线</li></ul>
+<ul><li>更新时间：2026-12-09 22:36</li><li>运行模式：<strong>PC-A / PC-B / U 盘三方已一致</strong>（PC-A 于 2026-11-26 20:36 pull，<code>status</code> 退出 0）</li><li>活跃学习电脑：PC-B（白天，<code>QY</code>）/ PC-A（晚间，<code>&lt;本机&gt;</code>）</li><li>PC-A 路径：<code>学习目录\learning</code></li><li>PC-B 路径：<code>学习目录\learning</code>（已核验）</li><li>U 盘：自动探测（PC-A <code>E:</code>，PC-B <code>H:</code>）</li><li><strong>Git 约定（2026-12-04 学员决定）</strong>：<strong>只在 PC-A 上 <code>git commit</code></strong>；PC-B 不 <code>git init</code>、不提交，只写文件，改动经 <code>sync.py</code> 回传 PC-A 后再由 PC-A 统一提交。（原因：<code>sync.py</code> 排除 <code>.git</code>，两机各自 init 会分叉。）</li><li>自动同步：<strong>已启用</strong>（sync.py SHA <code>f984cbe9…</code>）；两机各有独立基线</li></ul>
 <h3>阶段</h3>
 <table><thead><tr><th>维度</th><th>状态</th></tr></thead><tbody><tr><td>职业主线</td><td>Python 后端 + 大模型应用开发（机器学习工程为并行方向）</td></tr><tr><td>学习方式</td><td><strong>项目驱动 + 按需补课</strong>（2026-12-01 起，方案见 <code>projects/papertrack/PLAN.md</code>）</td></tr><tr><td>当前项目</td><td><strong>PaperTrack</strong>（文献与知识管理 API）；M1 进行中</td></tr><tr><td>课程映射</td><td>第 5 阶段（AI 工程）内容融入项目：FastAPI ✅、SQL/SQLite 🔄、测试（M1 起少量）、LLM（M8）</td></tr><tr><td>每日目标</td><td>3 小时；每周日 30 分钟整体复盘（不设机械数量）</td></tr></tbody></table>
 <h3>2026-11-25 学习证据</h3>
@@ -270,12 +278,15 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
 <p><strong>② M2：排序 + PATCH 部分更新（约 40 分钟）</strong></p>
 <ul><li><code>?sort=year&amp;order=desc</code>：<strong>列名与方向必须走白名单</strong>，不能拼用户输入；</li><li><code>PATCH /papers/{pid}</code>：用 <code>model_dump(exclude_unset=True)</code> 只更新传了的字段；</li><li>补测试：排序、PATCH 只改一个字段、PATCH 未传字段不被清空。</li></ul>
 <ul><li>开课前过错题本 4 条自查 + 5 条 FastAPI/SQL 自查（SQL 完整、参数元组、commit 位置、rowcount、空格）。</li></ul>
+<p>| <strong>12-10：PaperTrack M2-3（按标签查论文 + 删除关联）</strong>，约 40 分钟</p>
+<ul><li><code>GET /tags/{tid}/papers</code>：返回该标签下的论文列表 <code>{&quot;items&quot;:[...], &quot;total&quot;:N}</code>；标签不存在 → 404（反向 JOIN，和 M2-2 对称）</li><li><code>DELETE /papers/{pid}/tags/{tid}</code>：删除关联，成功 <strong>204</strong>；关联不存在 → 404</li><li>测试 +1（共 7）：打完标签后按标签查得到、删关联后再查不到</li><li><strong>顺手补</strong>：<code>get_db()</code> 加 <code>PRAGMA foreign_keys = ON</code>，重启后确认 <code>pragma foreign_keys</code> 为 1</li></ul>
+<ul><li>开课前自查：路径参数与 body 参数的类型标注、<code>rowcount</code> 只用于写操作、SQL 空格与拼写。</li><li>复习周已过，进入项目主线；每周复盘替代每日默写。</li></ul>
 <h3>薄弱点（下次优先）</h3>
 <ul><li><strong>FastAPI 代码结构</strong>：同一路径不能注册两次；路径里的 <code>{sku}</code> 必须在函数签名里；<code>Depends</code> 只能写在路由参数里；</li><li><strong><code>is</code> vs <code>==</code></strong>：判数值用 <code>==</code>（<code>if m is 0</code> 是错）；</li><li><strong>括号语义</strong>：<code>(&quot;C&quot;,2)</code> 元组、<code>(&quot;C&quot;:2)</code> 非法、<code>(&quot;C&quot;,)</code> 单元素元组、<code>init_db()</code> 才是调用；</li><li><strong><code>fetchone()</code> / <code>fetchall()</code></strong>：一条 vs 列表；查不到分别是 <code>None</code> 与 <code>[]</code>；</li><li><strong><code>rowcount</code></strong>：属于 <code>execute</code> 返回的游标，判断要在 <code>commit</code> 前；</li><li><strong>启动环境</strong>：必须用 venv 解释器；<code>python app.py</code> 不起服务，要 <code>python -m uvicorn app:app</code>；cmd 切盘符用 <code>cd /d</code>，含空格路径要引号；</li><li>旧：冲突标记检查（★★★）、<code>{}</code> 集合/字典（★★★）、路径锚定、循环变量残留、排序 key、JSON 键名（★★）。</li></ul>
 <blockquote>完整清单见 <code>notes/错题本-stage2.md</code>（含“改动前 4 条自查清单”）。</blockquote>
 <h3>NEXT_START（唯一）</h3>
-<p><strong>PaperTrack M2-2：<code>paper_tags</code> 关联 + 打标签 + 查论文标签（约 45 分钟）</strong></p>
-<ul><li>目录：<code>learning/projects/papertrack/</code>，端口 <strong>8008</strong>；M1 全部 + M2-1 已通过并提交（<code>3f504f6</code>）</li><li>你要写（我只指导、不代写）：</li><li>建表 <code>paper_tags(paper_id INTEGER, tag_id INTEGER, PRIMARY KEY(paper_id, tag_id), FOREIGN KEY(paper_id) REFERENCES papers(id), FOREIGN KEY(tag_id) REFERENCES tags(id))</code>（加进 <code>init()</code>）；</li><li><code>POST /papers/{pid}/tags</code>：body <code>{&quot;name&quot;: &quot;llm&quot;}</code>；标签不存在就<strong>先建</strong>，再建关联；已关联则<strong>幂等返回 200</strong>（不报错）；成功返回 <code>{&quot;paper_id&quot;:..., &quot;tag_id&quot;:..., &quot;name&quot;:...}</code>；</li><li><code>GET /papers/{pid}/tags</code>：返回该论文的标签列表 <code>{&quot;items&quot;:[{&quot;id&quot;:1,&quot;name&quot;:&quot;llm&quot;}], &quot;total&quot;:N}</code>（联表查）；</li><li>测试 +1：给临时论文打标签 → 201/200，再查 → 含该标签；重复打同一标签 → 200 且不重复。</li><li>验收（我跑 5 条）：</li><li><code>POST /papers/&lt;id&gt;/tags {&quot;name&quot;:&quot;nlp-&lt;rand&gt;&quot;}</code> → 成功，返回 tag_id；</li><li>再 <code>GET /papers/&lt;id&gt;/tags</code> → 含该标签；</li><li>重复打同一标签 → 200，且列表里仍只有一条；</li><li><code>GET /papers/&lt;不存在id&gt;/tags</code> → 404；</li><li><code>pytest -q</code> → <strong>6 passed</strong>。</li><li>新知识：<strong>复合主键</strong>（两列一起唯一）、<code>INSERT OR IGNORE</code>（幂等插入）、联表 <code>JOIN paper_tags</code>。</li><li>易错点：<code>PRIMARY KEY(a, b)</code> 是<strong>表级</strong>约束，要写在列定义之后；打标签前先确认论文存在。</li><li>参考：<code>learning/projects/papertrack/PLAN.md</code> 第三节。</li></ul>
+<p><strong>PaperTrack M2-4：<code>PATCH /papers/{pid}/status</code> + 让 <code>PUT</code> 的定时炸弹现形（约 40 分钟）</strong></p>
+<ul><li>目录：<code>learning/projects/papertrack/</code>，端口 <strong>8008</strong>；M2-1～M2-3 已通过并提交（<code>a15a85a</code>）</li><li>任务分两步，<strong>顺序不能换</strong>：</li><li>新增 <code>PATCH /papers/{pid}/status</code>：body <code>{&quot;status&quot;: &quot;reading&quot;}</code>，校验只允许 <code>unread</code> / <code>reading</code> / <code>done</code>（其他值 → <strong>422</strong> 或 <strong>400</strong>，你定）；<code>UPDATE</code> + <code>rowcount==0</code> → 404；返回 <code>{&quot;id&quot;:..., &quot;status&quot;:...}</code>；</li><li><strong>复现定时炸弹</strong>：先 PATCH 某篇为 <code>reading</code>，再 <code>PUT /papers/{pid}</code> 只改 <code>title</code>——观察返回体里 <code>status</code> 是 <code>&quot;unread&quot;</code>（硬编码）还是 <code>&quot;reading&quot;</code>（真实值）。<strong>你会看到它说谎</strong>，然后修掉（用 <code>RETURNING</code> 或更新后再查一次），并把 <code># TODO(M2)</code> 注释删掉。</li><li>验收（我跑 5 条）：</li><li><code>PATCH status=reading</code> → 200；再 <code>GET</code> → <code>reading</code>；</li><li><code>PATCH status=bogus</code> → 422/400；</li><li><code>PATCH /papers/999999/status</code> → 404；</li><li><code>PUT</code> 只改 title 后，返回体与 <code>GET</code> 的 <code>status</code> <strong>都是 <code>reading</code></strong>（炸弹已拆）；</li><li><code>pytest -q</code> → <strong>8 passed</strong>（PATCH 加 1 个测试）。</li><li>这一步的意义：<strong>接口不能返回自己编的数据</strong>——返回体要么来自数据库，要么来自这次请求本身，不能“想当然”。</li><li>参考：<code>learning/projects/papertrack/PLAN.md</code> 第三节。</li></ul>
 <h3>同步与备份（当前）</h3>
 <ul><li>三方一致（PC-A 于 2026-11-26 20:36 pull，522 文件，<code>diff=0</code>），详见 <code>SYNC_STATUS.md</code>；</li><li>同步程序：三方均为 <code>f984cbe9…</code>（v5 + 备份排除补丁，37/37 测试）；</li><li>备份：<code>PC-A_20261124_1333</code>、<code>PC-A_20261124_1832</code>、<code>USB_20261124_1833</code>、PC-B 首次接入前备份（<code>D:\_sync_backup\PC-B-20261125_0821\</code>）。</li></ul></div>
 </details><details data-kind="进度" data-text="﻿# 学习进度
@@ -624,8 +635,18 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
 - 答疑产出：`select 1` 的存在性语义、`fetch` 前后**游标 vs 数据**的区别（本周第 3 次混用）、`exists` 写法；
 - 会话记录：`sessions/2026-12-05-papertrack-m2-1.md`；
 - 待办：**m2-2**（`paper_tags` 复合主键关联 + 打标签 + 查论文标签）。
+  - 2026-12-09（pc-b）**papertrack m2-2：`paper_tags` 关联 + 打标签 + 查论文标签**（`sessions/2026-12-09-papertrack-m2-2.md`）：108 分钟（47 + 61）；201 新建 / 200 幂等 / 404 全过，`pytest 6 passed`，判 `hinted_run`（10 处提示，2 处测试修改为 `tutor_corrected`）。讲解覆盖参数来源判定、`select`/`where` 分工、join 执行顺序、复合主键表级写法、外键与 `pragma foreign_keys`。遗留：`get_db()` 未开外键检查。
+
+### papertrack m2-3（12-09 21:55–22:35，40 分钟）——通过，`hinted_run`
+
+- 交付：`get /papers?tag=` 联表过滤（`total` 与过滤一致）、`delete /papers/{pid}/tags/{tid}`（204/404）、测试补 `test_tag_filter`；提交 `a15a85a`；
+- **验收全过**：按标签只回目标论文、`total=1`、解除关联 204、再删 404、未知 tag 空结果、`pytest 7 passed`；
+- 被指出：重复注册 `get /papers`（第 4 次）、`items` 键名错、`from papers` 缺别名、测试 `.json([ id ])`、测试路径少斜杠；
+- 学到：**动态拼接 sql 形状**（from 可变 + where/params 复用）；**测试每一步都要断言**；**通过 ≠ 有效**；
+- 会话记录：`sessions/2026-12-09-papertrack-m2-3.md`；
+- 待办：**m2-4**（`patch status` + 让 `put` 硬编码 bug 现形）。
 ">
-<summary><span class="date">12-05 13:06</span><span>学习进度总览</span><span class="kind">进度</span></summary>
+<summary><span class="date">12-09 22:35</span><span>学习进度总览</span><span class="kind">进度</span></summary>
 <div class="body"><p>﻿# 学习进度</p>
 <ul><li>更新时间：2026-11-25 09:25</li><li><strong>双机整合（2026-11-24）</strong>：以 PC-A 学习记录为基础，已按审核意见修订并部署到 PC-A 本地；18:52 完成 PC-A → U 盘首次正式同步（27 文件，SHA 校验，学习档案与 Skill 一致）；PC-B 待接入。设备登记、同步操作与备份记录见 <code>SYNC_STATUS.md</code>。</li><li><strong>路径变更（2026-11-13）</strong>：学习根目录由 <code>学习目录</code> 搬迁为 <code>学习目录</code>；所有文本文件内的旧路径已批量替换；<code>用户目录\.dsh\skills\python-bioinformatics-tutor</code> junction 已重新指向新位置；历史记录内容未改。旧目录残留空文件夹（被进程占用），重启后可删。</li><li><strong>临时单机模式（2026-11-23 起，2026-11-24 结束）</strong>：PC-A 单机期间 U 盘为冻结快照；11-24 由 PC-B 完成双向同步并登记，现进入双机整合阶段。设备与同步细节统一记录在 <code>SYNC_STATUS.md</code>，本文件不再混入设备信息。</li><li>状态：第 1 阶段内容完成；L1/L2 独立通过、L3 第 5 次独立通过；<strong>第 2 阶段收尾：SQL 已于 11-25 取得首次独立全流程证据；Git 冲突标记检查、HTTP 异常分类仍需补测</strong></li><li>当前阶段：<strong>第 2 阶段（Git / SQL / HTTP 工程基础）收尾</strong>——复习周内：HTTP 独立迁移 → SQL 陌生业务 → Python 基础抽查 → SQL 复测 → 复盘；<strong>暂不进入 FastAPI</strong></li><li>阶段门：第 0 阶段已通过；第 1 阶段门两次未通过（11-07 3/10、11-09 2.5/10），<strong>第三次（2026-11-12）由学员决定跳过</strong>；档案不写“通过”，只写“跳过/未验证”</li><li>历史会话（2026-11-18 晚，已归档）：SQL 第三次复测（<code>library.csv</code>，22:03–22:30，27 分钟，<strong>未通过</strong>：连接写错文件、表名错、<code>INTEGER KEY</code>、<code>append</code> 参数、<code>INSERT</code> 语句不完整、查询缺 <code>SELECT</code>；记录见 <code>notes/retest-2026-11-18-sql3.md</code>）</li><li><strong>学员反馈（2026-11-17）</strong>：新语法未逐行讲解就要求使用，导致“看不懂、背下来没用”。已写入 skill：课前列“全部写法清单”逐条讲；任何文件/运行状态先查再答。</li><li><strong>学员反馈（2026-11-16 晚）</strong>：当天 2 小时“像没学一样”，三块内容太散。已改为<strong>单一主题 + 先测后补</strong>。</li><li>历史会话（2026-11-23 中午，已归档）：复习周 Day1–Day3（<code>sessions/2026-11-23-day1-quiz.md</code> 等）</li><li>Day1 找错题 10 题首答 5.5/10，暴露“变量 vs 字符串”仍不稳；</li><li>Day2 缩进语义 4 份对照 + 3 个 bug；Day3 列名/键名一致性 3 个 bug（2 个独立修、1 个经提示）；</li><li>Day4 只留下 <code>bug_d1–d3.py</code>，无会话记录，待补。</li><li><strong>最新学习记录（2026-11-25，PC-B / <code>QY</code>）</strong></li><li>2026-11-25 上午 <strong>SQL 限时复测 3（<code>shipments.csv</code>）首次独立通过</strong>（<code>sessions/2026-11-25-sql-retest3.md</code>）：22 分钟、零提示、一次跑通；<code>有效 7 跳过 3</code>、表 7 行、分组 east 120 / north 50 / west 40、<code>report.json</code> 列表套对象、重跑幂等；主流程 <code>INDEPENDENT_RUN</code>。</li><li>交付后 3 处规格修正（<code>report.json</code> 结构、旧 <code>.db</code> 未删、键名 <code>cnt→count</code>）经提示完成，判 <code>HINTED_RUN</code>。</li><li>错题重做 3 个最小复现（set vs dict、<code>IF NOT EXISTS</code> 旧表、赋值 vs 追加）独立完成（<code>code/2026-11-25-drills</code>）。</li><li>阶段 2 复盘 4 问 2/4：冲突标记检查（误用 <code>git log</code>）、HTTP 异常分类（连不上是 <code>ConnectionError</code> 不是 500）待补。</li><li>同日 PC-B 首次接入：U 盘 → PC-B 30 文件，4 个冲突按 U 盘版人工对齐（两份留存），<code>status</code> 退出 0。</li><li>2026-11-25 上午第二段 <strong>Python 基础抽查 + 20 分钟小代码</strong>（<code>sessions/2026-11-25-py-check.md</code>）：口头 3.5/5（<code>int(None)</code> 判错）；小代码超时后恢复 21 分钟完成，<code>有效 6 跳过 2</code>、<code>summary.json</code> 幂等；主流程 <code>INDEPENDENT_RUN</code>，排序/JSON 块 <code>HINTED_RUN</code>；</li><li>补测：冲突标记检查（<code>Select-String</code> 无输出=干净）通过；HTTP 异常 2/3（404 ✔、没开机 ✔、超时 ✘ 应为 <code>Timeout</code>）。</li><li>2026-11-25 中午 <strong>SQL 变式复测 4（<code>parcels.csv</code>）通过</strong>（<code>sessions/2026-11-25-sql-retest4.md</code>）：27 分钟、换数据换字段；<code>有效 6 跳过 2</code>、表 6 行、n1 40 / n3 20 / n2 17、<code>report.json</code> 四键、avg 1 位、幂等；主流程 <code>INDEPENDENT_RUN</code>，<code>report</code> 收集位置/<code>json.dump</code>/<code>round</code> 3 处 <code>HINTED_RUN</code>。</li><li>结论：SQL 全流程连续两次通过，&quot;30 分钟独立完成&quot;从薄弱点降级为<strong>已改善（需自检 JSON 组装）</strong>。</li><li>2026-11-25 下午 <strong>HTTP 短迁移 2（<code>/orders.json</code>）</strong>（<code>sessions/2026-11-25-http-retest2.md</code>）：42 分钟（超 12），主流程 <code>有效 4 跳过 2</code>、<code>a 3 35</code>、<code>b 1 30</code>、<code>summary.json</code> 幂等；404 → <code>接口不可用</code>、连不上 → <code>服务不可用</code> + 退出码 1，均不写文件；<strong>8 处提示，判 <code>HINTED_RUN</code></strong>，FastAPI 门禁未过。</li></ul>
 <ul><li>2026-11-26 上午 <strong>HTTP 短迁移 4（<code>/tickets.json</code>）与 5（<code>/samples.json</code>）</strong>（<code>sessions/2026-11-26-http-retest4-5.md</code>）：两次均为 <code>HINTED_RUN</code>；段 4 有 3 处缺陷（<code>value&gt;1</code>、排序 key 用全局变量导致排序失效、<code>except ConnectionError</code> 抓错类），段 5 仅 2 处机械性提示（循环变量残留、键名 <code>cnt</code>），提示数 8→2、用时 25 分钟（限时内）；第 2 阶段门禁仍差一次零提示验证。</li><li>2026-11-26 上午 <strong>10 分钟零提示验证（<code>/visits.json</code>）→ <code>INDEPENDENT_RUN</code></strong>（<code>sessions/2026-11-26-http-visits.md</code>）：11 分钟、零提示、<code>有效 7 跳过 2</code>、n2 2/17、n1 3/14、n3 2/9、<code>summary.json</code> 正确、代码复核无隐藏缺陷。<strong>第 2 阶段（Git/SQL/HTTP）门禁完成</strong>。HTTP 提示数轨迹 8→8→8→3→2→0。</li><li>2026-11-26 上午 <strong>阶段 2 收尾复盘（10 问）</strong>：5.5/10；Git 冲突标记检查、<code>{}</code> 类型（均为第 3 次错）、路径锚定答反；HTTP 异常分类（<code>ConnectionError</code>/<code>Timeout</code>）首次全对。错误按复发次数归档为 <code>notes/错题本-stage2.md</code>（14 类 + 4 条自查清单）。</li><li>2026-11-26 中午 <strong>跨主题综合 + 交叉验证 + FastAPI 第 1–2 课</strong>（<code>sessions/2026-11-26-integration-crosscheck-fastapi.md</code>）：</li><li>综合任务（HTTP→SQLite→<code>report.json</code>→三分支）：24 分钟，1 处提示（<code>skipped = 0</code>）；</li><li>交叉验证（Python 分组 vs SQL 分组）：<code>equal=true</code>、输出 <code>一致</code>，结构由导师给出；</li><li>FastAPI 第 1 课：<code>/health</code>、<code>/stock/{sku}</code> 通过，<code>/docs</code> 可访问；</li><li>FastAPI 第 2 课：查询参数、<code>POST</code> + Pydantic、<code>HTTPException(404)</code>、422 校验全部通过（4 处提示）；</li><li><strong>正式进入阶段 5 主线</strong>；下一课：SQLite + 依赖注入。- <strong>上一批记录（2026-11-24）</strong></li><li>2026-11-24 上午 HTTP 独立迁移（<code>sessions/2026-11-24-http-independent.md</code>）：<code>/courses.json</code> 分组 + 跳过坏值 + <code>summary.json</code>，输出正确且幂等；8 处错误经提示修正，判 <code>HINTED_RUN</code>。</li><li>2026-11-24 上午 SQL 陌生业务任务（<code>sessions/2026-11-24-sql-business.md</code>）：<code>jobs.csv</code> 过滤 status、跳过坏值、入库、分组 + <code>result.json</code>，输出正确且幂等；8 处错误经提示修正，判 <code>HINTED_RUN</code>。</li><li>2026-11-24 上午 Python 基础抽查（<code>sessions/2026-11-24-basics.md</code>）：口头 3.5/5；小代码需修 3 处（重复 int、累加器位置、未初始化），最终 <code>和 8</code> 正确，判 <code>HINTED_RUN</code>。</li><li>2026-11-24 中午 SQL 限时复测（<code>sessions/2026-11-24-sql-retest.md</code>）：<code>water.csv</code>，30 分钟无提示，<strong>未通过</strong>；计数正确但未收集 rows、<code>executemany</code> 绑定错、SQL 逗号拼接错、<code>json.dump</code> 写字符串。</li><li>2026-11-24 12:01–12:12 SQL 复测按 4 步修正（学员自己改：看 rows→收集→修 SQL→写汇总），最终输出正确、幂等；判 HINTED_RUN。</li><li>历史记录（按时间倒序，仅供追溯）：</li><li>历史会话（2026-11-23 晚，HTTP 同类复测）（<code>sessions/2026-11-23-http-retest.md</code>）</li><li>数据 <code>/books.json</code>（含 <code>&quot;oops&quot;</code> 与 <code>null</code>），要求分组、跳过坏值、写 <code>summary.json</code>；</li><li>最终输出正确、幂等；但 10 处错误均经提示修正，<strong>判 <code>HINTED_RUN</code></strong>；</li><li>教学问题：新目录未放 <code>mytools</code>、未先讲 import 路径，已补讲并记录。</li><li>历史会话（2026-11-23 晚，Git 冲突 7 天复测）（<code>sessions/2026-11-23-git-conflict.md</code>）</li><li>第一次独立尝试：合并方向反了（在 alt 上 merge main），且把冲突标记原样提交；</li><li>经步骤指导后修正：删标记 + 清理 <code> HEAD</code>/<code> main</code> 残留，最终 <code>findstr</code> 无输出、status 干净、graph 有合并提交；</li><li><strong>证据等级：<code>HINTED_RUN</code></strong>；合并方向与标记结构需再练一次才算独立；</li><li>教学缺口：11-15 冲突课未单独讲标记结构，本次已补讲。</li><li>历史会话（2026-11-21 下午，HTTP 短独立迁移）（<code>report_http.py</code>：取 <code>/sales.json</code> → 跳过坏值 → 按 region 分组 → 打印 + 写 <code>summary.json</code>；URL 参数化、404 与连不上分开处理，六项验收全过）。<strong>10 处错误均经指出后修正，判 <code>HINTED_RUN</code></strong>，未达“独立迁移”标准；记录见 <code>sessions/2026-11-21-http-migrate.md</code></li><li>历史会话（2026-11-21 上午）：骨架默写第 3 天（<code>salery</code> 列名错，修正后通过）+ <code>fetch_json</code> 组合函数（<code>sessions/2026-11-21-skeleton3-wrap.md</code>）</li><li>历史会话（2026-11-20 晚）：综合练习 <code>report.py</code>（<code>sessions/2026-11-20-report.md</code>）</li><li>学员独立敲出：<code>import</code>、<code>fetch(url)</code>、<code>try/except requests.HTTPError</code>、<code>if resp is None</code>、<code>json.dump</code> 保存、循环累加求平均；</li><li>经指导修正：<code>Path(__file__).parent</code>（相对路径写错目录）、统计代码缩进移出 <code>with</code>、<code>return None</code> 含义、<code>HTTPError</code> 由调用方接、<code>sys.exit(1)</code> 的作用；</li><li>运行证据：学员本人运行，输出 <code>rabbit</code> + <code>成员 2 人，平均 75.0</code>；<code>team.json</code> 生成在脚本目录；停服务器后验证 <code>尝试 1/3…3/3 失败 → 服务不可用 → exit 1</code>；</li><li><strong>证据等级：<code>HINTED_RUN</code></strong>——主流程独立、路径与结构经指导；最终运行成功不等于独立掌握。</li><li>下次起点：<strong>见 <code>CURRENT_STATE.md</code> 的 <code>NEXT_START</code>（唯一来源；本文件不再定义下一次课程）</strong></li><li><strong>文件规则（2026-11-16 晚学员要求）</strong>：导师只建<strong>空文件</strong>和目录，代码与 SQL 全部由学员自己敲；数据文件（CSV/JSON/配置）可以直接给完整内容。每天不要一次塞多个模块。</li><li>待验证：学员自称“都会了”但无完整程序考核证据，按 <code>CLAIMED_NOT_VERIFIED</code> 记录；后续若做阶段 2 项目可自然补上证据。<strong>2026-11-20 下午</strong>学员自述“SQL 已经掌握了”，当场拒绝限时复测，按 <code>CLAIMED_NOT_VERIFIED</code> 记录，第四次复测待补</li><li><strong>12-31 复盘约定（2026-11-09 原约定 → 2026-11-10 修订）</strong></li><li>原约定（保留原文，不覆盖）：① 阶段门独立通过（无提示、无笔记）；② 独立写出 100 行左右脚本（读文件、分组、写输出、带测试）；③ 不看参考默写文件读取模板与分组统计结构。原判定：三条都达 → 继续阶段 2；达 1–2 条 → 继续但调整目标岗位；一条不达且提示依赖无下降 → 转向“用 Python 做生物/实验数据”方向。</li><li><strong>修订后的用途（2026-11-10）</strong>：12-31 只做学习效果复盘，用于①查看独立编程能力是否提高；②查看对提示的依赖是否减少；③决定教学方法、课程难度与训练任务如何调整；④按实际能力逐步优化就业路线。</li><li><strong>明确取消</strong>：不得因未达到“100 行”“默写模板”“阶段门未过”而自动要求放弃 AI 行业或转回生物方向。职业方向由学员决定，复盘只提供数据与建议。</li><li>设备/偏好：Windows/cmd；每天 3 小时（2026-11-03 起，学员自定目标）；吴恩达机器学习课程另排时间，不占用这 3 小时；单次课 45–90 分钟</li><li><strong>每日同步（2026-11-14 起；历史规则，当前暂停执行）</strong>：宿舍、工位、网吧之间用 U 盘 <code>U盘</code>；<strong>日常只做增量同步</strong>——离开前跑 <code>sync-to-usb.cmd</code>，到达后跑 <code>sync-from-usb.cmd</code>（先备份），只复制更新的文件、不删除，通常只传几 MB；<strong>现行同步限制以 <code>SYNC_STATUS.md</code> 为准，本段不得覆盖</strong>；U 盘同时保留完整便携程序（DSH / VS Code / Git，约 3.1 GB），供没有 DSH 的电脑（如网吧）使用 <code>start-dsh.cmd</code> / <code>code.cmd</code> / <code>dev-shell.cmd</code>；本机用 junction <code>学习目录</code> → <code>学习目录</code> 供批处理调用</li><li><strong>收尾规则（2026-11-15 学员要求，2026-11-20 补充；历史规则，当前暂停执行）</strong>：每次学习结束，导师必须主动询问“是否同步到 U 盘”，不论学员在宿舍、工位还是网吧；同意则运行 <code>sync-to-usb.cmd -y</code> 并确认文件已到 U 盘，未同步要在回复中注明。<strong>同步之后还要问一句“要不要更新复习页”</strong>（<code>build_review.py</code> + <code>pages_deploy.py</code>），否则手机端停留在旧内容——2026-11-20 漏过一次。</li><li>讲解偏好（2026-11-03 学员要求）：每个概念按“是什么 → 为什么需要 → 怎么用 → 逐行例子 → 常见错误 → 自测”讲细；不要用“两行代码 + 自己理解”的方式；先讲透，再进练习</li><li>已掌握（仅有证据的条目）：</li><li>变量、<code>print</code>、<code>len</code>、<code>.count()</code>、<code>type()</code>；<code>str</code>/<code>int</code>/<code>float</code></li><li>list、<code>for</code>、切片（含起点不含终点）</li><li>比较运算、<code>if</code> 单分支、<code>&gt;=</code>/<code>&gt;</code> 边界</li><li>多分支 <code>if</code>/<code>elif</code>/<code>else</code>（<code>else</code> 必须最后，能指出报错位置在 <code>elif</code>）</li><li><code>and</code>/<code>or</code>/<code>not</code>（<code>not</code> 作用于整个比较）、<code>startswith</code></li><li><code>enumerate(start=1)</code>、<code>continue</code>、<code>break</code>（能解释空串占号但不打印）</li><li><code>range(len(seqs))</code> 当索引遍历、<code>while</code> 三件套（初始化/条件/更新），能写出与 for 等价的求和与条件计数</li><li><code>dict</code> 建立、<code>d[k]</code> 取值、<code>d[k]=v</code> 更新、<code>get(k, 默认)</code> 兜底、<code>len(d)</code>；<code>for k in d</code> 与 <code>items()</code> 遍历、按下标筛选并计数求和</li><li><code>set()</code> 去重、<code>in</code> 判断、<code>|</code>/<code>&amp;</code>/<code>-</code>/<code>^</code> 集合运算；能解释并集为何小于两集合大小之和</li><li>嵌套 dict 两层取值 <code>d[k][字段]</code>、<code>del d[k]</code>；能解释循环次数 = 键数</li><li><code>def</code> 定义、参数绑定（调用时按次绑定）、<code>return</code> 交回值；能在循环里调用函数并打印返回值</li><li>文件读取：<code>open(path, encoding=&quot;utf-8&quot;)</code> + <code>with</code> + <code>strip()</code> + <code>split(&quot;,&quot;)</code> + <code>int()</code> + 跳过表头（2026-11-03，<code>HINTED_RUN</code>，待延迟复测）</li><li><code>try/except</code>：捕获 <code>ValueError</code>（坏数据跳过）与 <code>FileNotFoundError</code>（缺失文件返回 0）；<code>try</code> 要贴着可能出错的语句放在循环内（2026-11-03，<code>HINTED_RUN</code>，待复测）</li><li><code>pathlib</code>：<code>Path(&quot;.&quot;)</code>、<code>/</code> 拼接、<code>glob()</code>、<code>read_text(encoding=...)</code>、<code>splitlines()</code>、<code>exists()</code>；理解相对路径与 <code>__file__</code> 的区别（2026-11-03，<code>HINTED_RUN</code>，待复测）</li><li><code>pytest</code> 入门：<code>test_*.py</code> / <code>test_</code> 函数命名、<code>from filetools import ...</code>、<code>assert 实际 == 期望</code>、<code>py -3.12 -m pytest -q</code>；能读 <code>F</code> 失败输出与 <code>error</code>/<code>failed</code> 区别（2026-11-04，<code>STUDENT_RUN</code>）</li><li>调试：用 traceback 定位行号与变量值；识别“不报错但结果错”的累加 bug（<code>count = +1</code>）（2026-11-04，<code>STUDENT_RUN</code>）</li><li>类基础：<code>class</code>、<code>__init__(self, ...)</code>、<code>self.属性</code>、方法调用 <code>obj.method()</code>、默认参数（2026-11-04，<code>STUDENT_RUN</code>）</li><li>Git 基础：三区分界、<code>status</code> 分栏阅读、<code>add</code>/<code>commit</code>/<code>log --oneline</code>/<code>diff HEAD~1</code>、<code>restore --staged</code> 撤销暂存；能读 <code>diff</code> 的 <code>index</code>/<code>@@</code>/<code>+</code> 行；提交哈希 40 位、日常用前 7 位（2026-11-14，<code>HINTED_RUN</code>，待独立复现）</li><li>Git 分支：分支是“会移动的标签”、<code>switch -c</code> 新建并切换、切换会改工作区、<code>merge</code> 的 Fast-forward（不产生合并提交）、<code>branch -d</code> 删标签不删提交、<code>log --oneline --graph</code> 阅读（2026-11-14 下午，<code>HINTED_RUN</code>）</li><li>脚本参数化：<code>import_sales.py</code> 用 <code>sys.argv[1]</code>/<code>[2]</code> + <code>len(sys.argv) &gt; n</code> + 三元默认值，两条路径都可省略；<code>connect(变量)</code>/<code>open(变量)</code> 接收变量；三条验证含幂等重跑（2026-11-18，<code>HINTED_RUN</code>）</li><li>路径基准：<code>Path(__file__).parent</code> + <code>/</code> 拼接，默认路径不再依赖 cwd；从课程目录、<code>D:\</code>、<code>F:\Microsoft VS Code</code> 三处运行均成功，未在错误目录误建库文件（2026-11-18，<code>HINTED_RUN</code>）</li><li>模块化：目录 + <code>__init__.py</code> 构成包，<code>from 包.模块 import 名字</code>，<code>__name__</code> 在 import 与直接运行时的区别；理解“模块只负责它声明的异常，其余由调用方接”（2026-11-20，<code>HINTED_RUN</code>）</li><li>薄弱/待复习：</li><li>字符串 vs 变量：<code>open(&quot;path&quot;)</code> 与 <code>open(path)</code> 混淆；<code>except FileNotFound</code> 名称不完整</li><li>函数结构：<code>def</code> 错放进 <code>try</code>、参数被 <code>path = []</code> 覆盖、<code>results</code> 拼写不一致</li><li><code>continue</code> / <code>return</code> / <code>break</code> 的作用范围仍需在复测中确认</li><li><strong>OOP/模块自述已学但验证未通过</strong>（2026-11-02）：类未写、模块变量未定义；按未掌握处理，后续单独补</li><li>周测 W1 错题：<code>get</code> 与 <code>[]</code> 的差异（缺失键行为）、<code>TypeError</code> 与 <code>KeyError</code> 的区分（<code>int + str</code> 属 TypeError）</li><li>字典是&quot;映射&quot;不是&quot;单条记录&quot;：<code>genes[&quot;name&quot;]</code> 这种把键当字段的写法（W1 代码题首版）</li><li><code>longest</code> 类&quot;打擂台&quot;模式：比较对象应是 <code>best_len</code>，不是硬编码键</li><li>字典方法要用点号：<code>d.items()</code>、<code>d.get(k, default)</code>；字符串与变量名区分（<code>&quot;name&quot;</code> vs <code>name</code>）</li><li><code>count</code>（满足条件数）与 <code>len(d)</code>（键值对总数）的区别（s09 未答）</li><li>累加器 <code>total</code> 不要覆盖内置 <code>sum</code></li><li><code>while</code> 的更新位置：先更新会跳过 0 号并越界；放进 <code>if</code> 体内会死循环（s08b 实际触发死循环）</li><li>索引 / 计数器 / 循环变量三个角色容易混（s08b 用 <code>count</code> 当循环变量）</li><li>累加器与 <code>print</code> 的位置：初始化在循环外、打印在循环后</li><li>输出标签与段落一致（s08 把 <code>while total</code> 写成 <code>range total</code> / <code>while range</code>）</li><li><code>enumerate</code> 不判断内容、空串照常发号（s08 复习再次漏掉）</li><li><code>print</code> 多值格式、逗号后空格等风格</li><li><strong>Git 概念混淆（2026-11-14）</strong>：把 <code>parent</code> 当成“修改的 report.py 的哈希”（应为上一条提交的哈希）、把 <code>HEAD~1</code> 当成“tree 那一条”；提交哈希与 blob 哈希、tree 与 commit 的定位需复述检查</li><li><strong>Git 操作层（2026-11-14）</strong>：<code>--oneline</code> 拼成 <code>--online</code>（当日两次）、<code>git long</code> 拼成；把 <code>README.md</code> 建成目录导致 <code>git add</code> 静默无效（见 <code>errors/2026-11-14-untracked-empty-dir.md</code>）</li><li><strong>Git 危险命令认知（2026-11-14）</strong>：误以为 <code>git restore &lt;file&gt;</code> 丢弃的改动可以找回——实际未提交内容删了就没有；误以为删分支会删提交——实际提交仍由其他标签指达。两条都需在复测中再确认</li><li><strong>终端 vs 编辑器（2026-11-14）</strong>：曾把 <code>git</code> 命令写进 <code>notes.md</code> 文件里，以为会被执行；需确认“命令敲在终端、文件里写的是内容”已成为稳定习惯</li><li><strong>变量名加引号（2026-11-18 复发）</strong>：<code>connect(&quot;path&quot;)</code>、<code>open(&quot;path&quot;)</code> 把变量名写成字符串——与 10-26 s01 的 <code>print(&quot;sample_id&quot;)</code> 同一类错误，第二次出现，复测必须覆盖</li><li><strong>相对路径依赖 cwd（2026-11-18）</strong>：在 <code>F:\Microsoft VS Code</code> 运行脚本导致 <code>sqlite3.OperationalError: unable to open database file</code>；还不知道“相对路径相对于当前目录，不是脚本所在目录”</li><li><strong>shell 语法混淆（2026-11-18）</strong>：在 PowerShell 里用 cmd 的 <code>cd /d</code>；需分清两种 shell 的写法</li><li><strong>import 语序（2026-11-18）</strong>：写成 <code>import pathlib from Path</code>；正确是 <code>from pathlib import Path</code></li><li><strong>Python 版本混用（2026-11-18）</strong>：VS Code 运行按钮用 3.14，终端用 <code>py -3.12</code>；建议统一 3.12，避免日后库行为差异</li><li><strong>SQL 细节准确度（2026-11-18 两轮复测）</strong>：结构记忆已建立（导入/base/连接/建表清空/DictReader/executemany/GROUP BY 都能想起），但细节频错——<code>points PRIMARY</code>、<code>int(reader[...])</code>、append 缩进错位（只入库最后一行）、<code>for</code> 缺冒号、循环变量写成函数调用；仍属 <code>HINTED_RUN</code>，独立通过前不推进 HTTP</li><li><strong>异常层级（2026-11-20）</strong>：把 <code>ConnectionError</code> 当成 <code>HTTPError</code> 的子类，以为 <code>except HTTPError</code> 能接“连不上”；实际两者并列于 <code>RequestException</code></li><li>环境：<code>.venv\Scripts\python.exe</code> 反复清零，统一 <code>py -3.12</code>；<code>fix_venv.cmd</code> 可恢复</li><li>待运行验证：无（s08 学员本人运行，退出码 0）</li><li>档案索引：</li><li>sessions：<code>2026-10-26-s01</code>~<code>s03</code>；<code>2026-10-27-s04</code>~<code>s07</code>；<code>2026-10-28-s08</code>、<code>s08b</code>；<code>2026-10-29-s09-dict.md</code>、<code>2026-10-29-s10-set.md</code>；<code>2026-10-30-s11-nested-dict.md</code>、<code>2026-10-30-s12-functions.md</code>；<code>2026-10-30</code>~<code>2026-11-12</code> 共 15 条（含 <code>2026-11-12-L3-rounds.md</code>、<code>2026-11-12-stage1-skipped.md</code>）；<code>2026-11-14-git-01-three-areas.md</code></li><li>assessments：<code>2026-10-26-stage0-gate.md</code>、<code>2026-10-31-weekly-quiz.md</code>（W1 周测 8/11）</li></ul>
@@ -674,66 +695,149 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
 <h4>PaperTrack M1-3（12-02 10:56–11:44，48 分钟）——通过，<code>HINTED_RUN</code></h4>
 <ul><li>交付：<code>GET /papers/{pid}</code>（404 处理）、<code>PUT /papers/{pid}</code>（<strong>整体替换</strong>语义）、测试增至 4 个；</li><li><strong>验收全过</strong>：单条 200、999999 → 404、PUT 200 且 <code>year/venue/doi</code> 归 <code>null</code>、再查确认、PUT 不存在 → 404、<code>pytest 4 passed</code>；</li><li>被指出 5 处：SQL 缺 <code>WHERE</code>、<code>fetchall()</code> 当行用、返回列表、路由 <code>/paper/</code> 少 s、列表取 <code>.rowcount</code>；</li><li>测试改进：改用 <code>uuid4().hex[:8]</code> 生成唯一 DOI，解决<strong>状态依赖</strong>；duplicate 测试先断言首次 201；</li><li><strong>保留的定时炸弹</strong>：PUT 返回的 <code>status</code> 硬编码为 <code>&quot;unread&quot;</code>，已加 <code># TODO(M2)</code>，等 M2 加“改状态”接口后让它现形再修（教学案例）；</li><li>会话记录：<code>sessions/2026-12-02-papertrack-m1-3.md</code>；</li><li>待办：提交 M1-3；<strong>M1-4</strong>（DELETE 204 + 过滤 + 分页）规格已给，晚上继续。</li><li>2026-11-28 傍晚（PC-B）<strong>SQL 填空 3.5/5 + 第三次默写 <code>tickets</code> 未通过</strong>（<code>sessions/2026-11-28-tickets-dictation.md</code>）：默写 25 分钟未跑通，8 处语法级错误（<code>pytasic</code>、两处缺逗号、<code>status_code()</code>、<code>item=TicketIn</code>、<code>commit</code> 在 <code>return</code> 后、返回列表、函数重名）；已写出的正确部分为 <code>get_db()</code> 依赖注入、<code>init()</code> 建表、模型声明、三条路由签名。回宿舍先修这 8 处再验收。</li><li>2026-11-30（PC-B）<strong>第四次默写 <code>notes</code> 仍未零提示通过</strong>（<code>sessions/2026-11-30-notes-dictation.md</code>）：超时 7 分钟、服务起不来（5 处错误），修正后七条验收 + 重启持久化全过，判 <code>HINTED_RUN</code>；随后讲解 FastAPI 第 5 课（过滤 / <code>PUT</code>+<code>rowcount</code> / <code>DELETE</code>+204），学员未动手，留到晚间在 PC-A 完成。SQL 三句练习 1/3 对，暴露全角逗号、<code>UPDATE</code> 写成 <code>SELECT</code>、<code>DELETE 列 FROM</code> 三个问题。</li><li>2026-12-04（PC-B）<strong>PaperTrack M1-4：<code>DELETE</code> 204 + 过滤 + 分页</strong>（<code>sessions/2026-12-04-papertrack-m1-4.md</code>）：101 分钟（开发 41 + 答疑 60）；验收全过（<code>?limit/?offset/?year/?status</code> 组合、<code>total</code> 跟随过滤、DELETE 204、重复 404、<code>pytest 4 passed</code>），判 <code>HINTED_RUN</code>（10 处提示）。<strong>发现 git 仓库未随同步过来</strong>（<code>sync.py</code> 排除 <code>.git</code>，PC-A 的 <code>b046214</code> 在 PC-B 不可见），已列入下次首要处理。</li></ul>
 <h4>PaperTrack M2-1（12-05 12:00–13:06，66 分钟）——通过，<code>HINTED_RUN</code></h4>
-<ul><li>交付：<code>tags</code> 表、<code>POST /tags</code>（201/409，含 strip 与空名 400）、<code>GET /tags</code>（<code>{items,total}</code>）、测试增至 5 个；提交 <code>3f504f6</code>；</li><li><strong>验收全过</strong>：创建 201、重名 409、列表与 total 正确、<code>pytest 5 passed</code>、重启数据仍在；</li><li>被指出 5 处：路由 <code>/tag</code> 少 s、<code>FORM</code> 拼错、<code>SELECT</code> 无参数元组、用 <code>rowcount</code> 判 SELECT、<code>fetchone()</code> 后对元组取 <code>.rowcount</code>；</li><li>答疑产出：<code>SELECT 1</code> 的存在性语义、<code>fetch</code> 前后<strong>游标 vs 数据</strong>的区别（本周第 3 次混用）、<code>EXISTS</code> 写法；</li><li>会话记录：<code>sessions/2026-12-05-papertrack-m2-1.md</code>；</li><li>待办：<strong>M2-2</strong>（<code>paper_tags</code> 复合主键关联 + 打标签 + 查论文标签）。</li></ul></div>
-</details><details data-kind="其他" data-text="# papertrack m2-1：`tags` 表 + `post /tags` + `get /tags`
+<ul><li>交付：<code>tags</code> 表、<code>POST /tags</code>（201/409，含 strip 与空名 400）、<code>GET /tags</code>（<code>{items,total}</code>）、测试增至 5 个；提交 <code>3f504f6</code>；</li><li><strong>验收全过</strong>：创建 201、重名 409、列表与 total 正确、<code>pytest 5 passed</code>、重启数据仍在；</li><li>被指出 5 处：路由 <code>/tag</code> 少 s、<code>FORM</code> 拼错、<code>SELECT</code> 无参数元组、用 <code>rowcount</code> 判 SELECT、<code>fetchone()</code> 后对元组取 <code>.rowcount</code>；</li><li>答疑产出：<code>SELECT 1</code> 的存在性语义、<code>fetch</code> 前后<strong>游标 vs 数据</strong>的区别（本周第 3 次混用）、<code>EXISTS</code> 写法；</li><li>会话记录：<code>sessions/2026-12-05-papertrack-m2-1.md</code>；</li><li>待办：<strong>M2-2</strong>（<code>paper_tags</code> 复合主键关联 + 打标签 + 查论文标签）。</li><li>2026-12-09（PC-B）<strong>PaperTrack M2-2：<code>paper_tags</code> 关联 + 打标签 + 查论文标签</strong>（<code>sessions/2026-12-09-papertrack-m2-2.md</code>）：108 分钟（47 + 61）；201 新建 / 200 幂等 / 404 全过，<code>pytest 6 passed</code>，判 <code>HINTED_RUN</code>（10 处提示，2 处测试修改为 <code>TUTOR_CORRECTED</code>）。讲解覆盖参数来源判定、<code>SELECT</code>/<code>WHERE</code> 分工、JOIN 执行顺序、复合主键表级写法、外键与 <code>PRAGMA foreign_keys</code>。遗留：<code>get_db()</code> 未开外键检查。</li></ul>
+<h4>PaperTrack M2-3（12-09 21:55–22:35，40 分钟）——通过，<code>HINTED_RUN</code></h4>
+<ul><li>交付：<code>GET /papers?tag=</code> 联表过滤（<code>total</code> 与过滤一致）、<code>DELETE /papers/{pid}/tags/{tid}</code>（204/404）、测试补 <code>test_tag_filter</code>；提交 <code>a15a85a</code>；</li><li><strong>验收全过</strong>：按标签只回目标论文、<code>total=1</code>、解除关联 204、再删 404、未知 tag 空结果、<code>pytest 7 passed</code>；</li><li>被指出：重复注册 <code>GET /papers</code>（第 4 次）、<code>items</code> 键名错、<code>FROM papers</code> 缺别名、测试 <code>.json([&quot;id&quot;])</code>、测试路径少斜杠；</li><li>学到：<strong>动态拼接 SQL 形状</strong>（FROM 可变 + where/params 复用）；<strong>测试每一步都要断言</strong>；<strong>通过 ≠ 有效</strong>；</li><li>会话记录：<code>sessions/2026-12-09-papertrack-m2-3.md</code>；</li><li>待办：<strong>M2-4</strong>（<code>PATCH status</code> + 让 <code>PUT</code> 硬编码 bug 现形）。</li></ul></div>
+</details><details data-kind="其他" data-text="# papertrack m2-3：按标签过滤 + 解除关联
 
-- 时间：2026-12-05 12:00–13:06，**66 分钟**
+- 时间：2026-12-09 21:55–22:35，**40 分钟**
 - 目录：`learning/projects/papertrack`，端口 8008
-- 起点：m1-1～m1-4 已提交 `d480d18`
+- 起点：m2-2 已提交 `433d2d3`
 
-## 结果：m2-1 **通过**（`hinted_run`）
+## 结果：m2-3 **通过**（`hinted_run`）
 
 | 验收 | 结果 |
 |---|---|
-| `post /tags { name : ml-abc }` | **201** `{ id :2, name : ml-abc }` |
-| 同名再发 | **409** `{ detail : 重名 }` |
-| `get /tags` | 200，2 条，`total=2` |
-| `pytest -q` | **5 passed** |
-| 重启服务后再查 | 数据仍在 |
+| `get /papers?tag=t-5920` | 200，只回带该标签的论文 |
+| 同上 `total` | **1**（不是全表数） |
+| `get /papers?tag=not-exist` | `{ items :[], total :0}` |
+| `delete /papers/40/tags/24` | **204** |
+| 再查该 tag | 空 |
+| 再 delete 同一关联 | **404** |
+| `pytest` | **7 passed** |
 
-## 被指出的 5 处
+## 核心技能：动态查 sql 的“形状”
+
+以前过滤只往 `where` 加条件；按标签过滤必须**换 `from`**（多接两张表）。最终结构：
+
+```
+base_from（tag 有/无 → 两套 from）
+  + where/params（tag、status、year 共同拼）
+  + limit/offset
+count_sql = 复用同一 base_from + where（不带分页）
+```
+
+## 被指出的问题
 
 | # | 问题 | 性质 |
 |---|---|---|
-| 1 | `@app.post( /tag )` 少 `s` | 路由 |
-| 2 | `select 1 form tags` | 拼写 |
-| 3 | `where name=?` 没给参数元组 | 绑定 |
-| 4 | `if m.rowcount == 0` 判 select | 游标语义（第 3 次） |
-| 5 | `fetchone()` 之后对**元组**取 `.rowcount` | 同上 |
+| 1 | **重复注册 `get /papers`**（旧版 + 新版并存） | 第 4 次；先注册的生效，tag 过滤失效 |
+| 2 | `items` 只取了两个键，`title` 还写成 `name` | 形状错 |
+| 3 | `from papers` 没别名却用了 `p.id` | `no such column: p.id` |
+| 4 | 测试 `.json([ id ])` | 方法传参（与 12-09 同类） |
+| 5 | 测试路径 `/papers{r1}/tags` 少斜杠 | 404 被吞到后面才暴露 |
 
-另：空名检查原本写在查库之后，已移到前面。
+## 测试质量评估（导师评审）
 
-## 今日讲解要点（学员提问驱动）
-
-- **`select 1 ...`**：只做“存在性检查”，不关心列值；配合 `fetchone() is none` 判断。
-- **`fetch` 前是游标、`fetch` 后是数据**：`execute(...)` → 游标（可 `rowcount`）；`.fetchone()` → 行或 `none`（只能判 `is none`）。
-- 一句话口诀：**`fetch` 决定“有没有”，`rowcount` 决定“改没改”**。
-- `exists(select 1 ...)` 是更标准的写法，当前阶段不用。
-
-## 掌握情况
-
-- 能独立写出建表、201/409、列表包装；
-- 但“游标 vs 行”的区分仍会在写的时候混——已记录为复发点（本周第 3 次）。
+- 7 个测试通过，但其中 `test_create_two_lunwen` 原为**假测试**（post 空 body、无断言），已改为 `test_tag_filter`；
+- 指出原则：**通过 ≠ 有效**——“把 tag 过滤删掉，哪个测试会红？”补测后才有答案；
+- 指出原则：**多步测试每一步都要断言**，否则前一步 404 会伪装成后一步的“结果为空”。
 
 ## 待办
 
-- **m2-2**：`paper_tags` 关联表（复合主键）+ `post /papers/{pid}/tags` + `get /papers/{pid}/tags`。
-- 提交：`3f504f6`。
+- **m2-4**：`patch /papers/{pid}/status`，然后让 `put` 返回硬编码 ` unread ` 的定时炸弹现形并修复；
+- `delete` 404 的文案应改成“该论文没有这个标签”（小瑕疵，未改）。
 ">
-<summary><span class="date">12-05 13:06</span><span>PaperTrack M2-1：`tags` 表 + `POST /tags` + `GET /tags`</span><span class="kind">其他</span></summary>
-<div class="body"><h2>PaperTrack M2-1：<code>tags</code> 表 + <code>POST /tags</code> + <code>GET /tags</code></h2>
-<ul><li>时间：2026-12-05 12:00–13:06，<strong>66 分钟</strong></li><li>目录：<code>learning/projects/papertrack</code>，端口 8008</li><li>起点：M1-1～M1-4 已提交 <code>d480d18</code></li></ul>
-<h3>结果：M2-1 <strong>通过</strong>（<code>HINTED_RUN</code>）</h3>
-<table><thead><tr><th>验收</th><th>结果</th></tr></thead><tbody><tr><td><code>POST /tags {&quot;name&quot;:&quot;ml-abc&quot;}</code></td><td><strong>201</strong> <code>{&quot;id&quot;:2,&quot;name&quot;:&quot;ml-abc&quot;}</code></td></tr><tr><td>同名再发</td><td><strong>409</strong> <code>{&quot;detail&quot;:&quot;重名&quot;}</code></td></tr><tr><td><code>GET /tags</code></td><td>200，2 条，<code>total=2</code></td></tr><tr><td><code>pytest -q</code></td><td><strong>5 passed</strong></td></tr><tr><td>重启服务后再查</td><td>数据仍在</td></tr></tbody></table>
-<h3>被指出的 5 处</h3>
-<table><thead><tr><th>#</th><th>问题</th><th>性质</th></tr></thead><tbody><tr><td>1</td><td><code>@app.post(&quot;/tag&quot;)</code> 少 <code>s</code></td><td>路由</td></tr><tr><td>2</td><td><code>SELECT 1 FORM tags</code></td><td>拼写</td></tr><tr><td>3</td><td><code>WHERE name=?</code> 没给参数元组</td><td>绑定</td></tr><tr><td>4</td><td><code>if m.rowcount == 0</code> 判 SELECT</td><td>游标语义（第 3 次）</td></tr><tr><td>5</td><td><code>fetchone()</code> 之后对<strong>元组</strong>取 <code>.rowcount</code></td><td>同上</td></tr></tbody></table>
-<p>另：空名检查原本写在查库之后，已移到前面。</p>
-<h3>今日讲解要点（学员提问驱动）</h3>
-<ul><li><strong><code>SELECT 1 ...</code></strong>：只做“存在性检查”，不关心列值；配合 <code>fetchone() is None</code> 判断。</li><li><strong><code>fetch</code> 前是游标、<code>fetch</code> 后是数据</strong>：<code>execute(...)</code> → 游标（可 <code>rowcount</code>）；<code>.fetchone()</code> → 行或 <code>None</code>（只能判 <code>is None</code>）。</li><li>一句话口诀：<strong><code>fetch</code> 决定“有没有”，<code>rowcount</code> 决定“改没改”</strong>。</li><li><code>EXISTS(SELECT 1 ...)</code> 是更标准的写法，当前阶段不用。</li></ul>
-<h3>掌握情况</h3>
-<ul><li>能独立写出建表、201/409、列表包装；</li><li>但“游标 vs 行”的区分仍会在写的时候混——已记录为复发点（本周第 3 次）。</li></ul>
+<summary><span class="date">12-09 22:35</span><span>PaperTrack M2-3：按标签过滤 + 解除关联</span><span class="kind">其他</span></summary>
+<div class="body"><p class="codetip">点击代码块可全屏查看</p><h2>PaperTrack M2-3：按标签过滤 + 解除关联</h2>
+<ul><li>时间：2026-12-09 21:55–22:35，<strong>40 分钟</strong></li><li>目录：<code>learning/projects/papertrack</code>，端口 8008</li><li>起点：M2-2 已提交 <code>433d2d3</code></li></ul>
+<h3>结果：M2-3 <strong>通过</strong>（<code>HINTED_RUN</code>）</h3>
+<table><thead><tr><th>验收</th><th>结果</th></tr></thead><tbody><tr><td><code>GET /papers?tag=t-5920</code></td><td>200，只回带该标签的论文</td></tr><tr><td>同上 <code>total</code></td><td><strong>1</strong>（不是全表数）</td></tr><tr><td><code>GET /papers?tag=not-exist</code></td><td><code>{&quot;items&quot;:[],&quot;total&quot;:0}</code></td></tr><tr><td><code>DELETE /papers/40/tags/24</code></td><td><strong>204</strong></td></tr><tr><td>再查该 tag</td><td>空</td></tr><tr><td>再 DELETE 同一关联</td><td><strong>404</strong></td></tr><tr><td><code>pytest</code></td><td><strong>7 passed</strong></td></tr></tbody></table>
+<h3>核心技能：动态查 SQL 的“形状”</h3>
+<p>以前过滤只往 <code>WHERE</code> 加条件；按标签过滤必须<strong>换 <code>FROM</code></strong>（多接两张表）。最终结构：</p>
+<pre><code>base_from（tag 有/无 → 两套 FROM）
+  + where/params（tag、status、year 共同拼）
+  + LIMIT/OFFSET
+count_sql = 复用同一 base_from + where（不带分页）</code></pre>
+<h3>被指出的问题</h3>
+<table><thead><tr><th>#</th><th>问题</th><th>性质</th></tr></thead><tbody><tr><td>1</td><td><strong>重复注册 <code>GET /papers</code></strong>（旧版 + 新版并存）</td><td>第 4 次；先注册的生效，tag 过滤失效</td></tr><tr><td>2</td><td><code>items</code> 只取了两个键，<code>title</code> 还写成 <code>name</code></td><td>形状错</td></tr><tr><td>3</td><td><code>FROM papers</code> 没别名却用了 <code>p.id</code></td><td><code>no such column: p.id</code></td></tr><tr><td>4</td><td>测试 <code>.json([&quot;id&quot;])</code></td><td>方法传参（与 12-09 同类）</td></tr><tr><td>5</td><td>测试路径 <code>/papers{r1}/tags</code> 少斜杠</td><td>404 被吞到后面才暴露</td></tr></tbody></table>
+<h3>测试质量评估（导师评审）</h3>
+<ul><li>7 个测试通过，但其中 <code>test_create_two_lunwen</code> 原为<strong>假测试</strong>（post 空 body、无断言），已改为 <code>test_tag_filter</code>；</li><li>指出原则：<strong>通过 ≠ 有效</strong>——“把 tag 过滤删掉，哪个测试会红？”补测后才有答案；</li><li>指出原则：<strong>多步测试每一步都要断言</strong>，否则前一步 404 会伪装成后一步的“结果为空”。</li></ul>
 <h3>待办</h3>
-<ul><li><strong>M2-2</strong>：<code>paper_tags</code> 关联表（复合主键）+ <code>POST /papers/{pid}/tags</code> + <code>GET /papers/{pid}/tags</code>。</li><li>提交：<code>3f504f6</code>。</li></ul></div>
+<ul><li><strong>M2-4</strong>：<code>PATCH /papers/{pid}/status</code>，然后让 <code>PUT</code> 返回硬编码 <code>&quot;unread&quot;</code> 的定时炸弹现形并修复；</li><li><code>DELETE</code> 404 的文案应改成“该论文没有这个标签”（小瑕疵，未改）。</li></ul></div>
+</details><details data-kind="其他" data-text="# papertrack m2-2：`paper_tags` 关联 + 打标签 + 查论文标签（2026-12-09）
+
+- 时间：12:08:30–12:55:09（47 分钟）+ 13:28:57–14:29:41（61 分钟）= **108 分钟**
+- 机器：pc-b（`qy`），端口 8008
+- 目录：`learning/projects/papertrack`
+
+## 一、结果：通过（`hinted_run`）
+
+| 验收 | 结果 |
+|---|---|
+| `get /papers/{id}/tags`（空） | 200 `{ items :[], total :0}` ✓ |
+| `post` 新标签 | **201** `{ paper_id :2, tag_id :3, name : nlp-test }` ✓ |
+| `post` 重复同一标签 | **200**（幂等，`rowcount==0`）✓ |
+| `get` 该论文标签 | 1 条，无重复 ✓ |
+| `get /papers/999999/tags` | **404** ✓ |
+| `post /papers/999999/tags` | **404** ✓ |
+| `pytest -q` | **6 passed** ✓ |
+
+## 二、被指出的问题（10 处）
+
+| # | 问题 | 性质 |
+|---|---|---|
+| 1 | `referebces` 拼错 → `references` | 拼写（导致建表失败、服务起不来） |
+| 2 | `httpexception(statuscode=404)` 缺下划线 | 关键字参数 |
+| 3 | `insert into tags(id) values(?)` 插错列（应 name） | sql 列名 |
+| 4 | `insert or ignore into paper_tags` 缺列名、缺 `values`、缺参数 | sql 完整度 |
+| 5 | 路由 `/paper/{pid}/tags` 少 `s` | 路由 |
+| 6 | 两个函数都叫 `get_tags` | 命名冲突 |
+| 7 | `if c.rowcount==1:` 后为空 → indentationerror | 语法 |
+| 8 | `def post_tags(pid, tags, ...)`：`tags` 无类型 | 类型标注 |
+| 9 | 测试 `r1.json([ name ])` | 方法调用（`json()` 不吃参数） |
+| 10 | 测试 `clinet` 拼错 | 拼写 |
+
+其中第 9、10 两处由导师直接修改（学员改后未保存，磁盘 mtime 未变），记 `tutor_corrected`。
+
+## 三、讲解内容（学员提问驱动）
+
+1. **参数来源判定**：路径 `{pid}` → 路径参数；pydantic 模型 → 请求体；普通类型 → 查询参数；`depends` → 注入
+2. **`pid: int` vs `pid`**：前者自动转 int、`/papers/abc` 给 422；后者拿字符串、无校验
+3. **`select id from tags where name = ?`**：`select` 选列、`where` 选行，两者独立（按名字找、只取 id）
+4. **join 执行顺序**：配对（on）→ 过滤（where）→ 取列（select）；`paper_id` 只筛关联行，`tag_id` 才是通往 `tags` 的钥匙
+5. **关联表为什么长这样**：每行是一条 论文-标签 关系，重复的 `tag_id`/`paper_id` 表示多对多
+6. **复合主键为什么必须表级**：单列可写列级（`id integer primary key`，无逗号），多列只能表级（`primary key(a,b)`，有逗号）
+7. **`foreign key` 的作用**：引用完整性、删除保护、表达关系；建表顺序必须先被引用表
+8. **sqlite 外键默认关闭**：需要 `pragma foreign_keys = on`（每条连接）
+
+## 四、遗留问题
+
+- `get_db()` 里**没有** `pragma foreign_keys = on`，所以外键只是声明，未真正生效（当前靠 先查论文存在 在应用层兜底）。
+- 建表顺序正确（papers → tags → paper_tags）。
+
+## 五、时间
+
+| 段 | 时间 | 分钟 |
+|---|---|---|
+| 上半段（讲解 + 半成品 + 骨架） | 12:08:30–12:55:09 | 47 |
+| 下午（重写 + 验收 + 答疑） | 13:28:57–14:29:41 | 61 |
+| 合计 | | **108** |
+">
+<summary><span class="date">12-09 14:29</span><span>PaperTrack M2-2：`paper_tags` 关联 + 打标签 + 查论文标签（2026-12-09）</span><span class="kind">其他</span></summary>
+<div class="body"><h2>PaperTrack M2-2：<code>paper_tags</code> 关联 + 打标签 + 查论文标签（2026-12-09）</h2>
+<ul><li>时间：12:08:30–12:55:09（47 分钟）+ 13:28:57–14:29:41（61 分钟）= <strong>108 分钟</strong></li><li>机器：PC-B（<code>QY</code>），端口 8008</li><li>目录：<code>learning/projects/papertrack</code></li></ul>
+<h3>一、结果：通过（<code>HINTED_RUN</code>）</h3>
+<table><thead><tr><th>验收</th><th>结果</th></tr></thead><tbody><tr><td><code>GET /papers/{id}/tags</code>（空）</td><td>200 <code>{&quot;items&quot;:[],&quot;total&quot;:0}</code> ✓</td></tr><tr><td><code>POST</code> 新标签</td><td><strong>201</strong> <code>{&quot;paper_id&quot;:2,&quot;tag_id&quot;:3,&quot;name&quot;:&quot;nlp-test&quot;}</code> ✓</td></tr><tr><td><code>POST</code> 重复同一标签</td><td><strong>200</strong>（幂等，<code>rowcount==0</code>）✓</td></tr><tr><td><code>GET</code> 该论文标签</td><td>1 条，无重复 ✓</td></tr><tr><td><code>GET /papers/999999/tags</code></td><td><strong>404</strong> ✓</td></tr><tr><td><code>POST /papers/999999/tags</code></td><td><strong>404</strong> ✓</td></tr><tr><td><code>pytest -q</code></td><td><strong>6 passed</strong> ✓</td></tr></tbody></table>
+<h3>二、被指出的问题（10 处）</h3>
+<table><thead><tr><th>#</th><th>问题</th><th>性质</th></tr></thead><tbody><tr><td>1</td><td><code>REFEREBCES</code> 拼错 → <code>REFERENCES</code></td><td>拼写（导致建表失败、服务起不来）</td></tr><tr><td>2</td><td><code>HTTPException(statuscode=404)</code> 缺下划线</td><td>关键字参数</td></tr><tr><td>3</td><td><code>INSERT INTO tags(id) VALUES(?)</code> 插错列（应 name）</td><td>SQL 列名</td></tr><tr><td>4</td><td><code>INSERT OR IGNORE INTO paper_tags</code> 缺列名、缺 <code>VALUES</code>、缺参数</td><td>SQL 完整度</td></tr><tr><td>5</td><td>路由 <code>/paper/{pid}/tags</code> 少 <code>s</code></td><td>路由</td></tr><tr><td>6</td><td>两个函数都叫 <code>get_tags</code></td><td>命名冲突</td></tr><tr><td>7</td><td><code>if c.rowcount==1:</code> 后为空 → IndentationError</td><td>语法</td></tr><tr><td>8</td><td><code>def post_tags(pid, tags, ...)</code>：<code>tags</code> 无类型</td><td>类型标注</td></tr><tr><td>9</td><td>测试 <code>r1.json([&quot;name&quot;])</code></td><td>方法调用（<code>json()</code> 不吃参数）</td></tr><tr><td>10</td><td>测试 <code>clinet</code> 拼错</td><td>拼写</td></tr></tbody></table>
+<p>其中第 9、10 两处由导师直接修改（学员改后未保存，磁盘 mtime 未变），记 <code>TUTOR_CORRECTED</code>。</p>
+<h3>三、讲解内容（学员提问驱动）</h3>
+<ul><li><strong>参数来源判定</strong>：路径 <code>{pid}</code> → 路径参数；Pydantic 模型 → 请求体；普通类型 → 查询参数；<code>Depends</code> → 注入</li><li><strong><code>pid: int</code> vs <code>pid</code></strong>：前者自动转 int、<code>/papers/abc</code> 给 422；后者拿字符串、无校验</li><li><strong><code>SELECT id FROM tags WHERE name = ?</code></strong>：<code>SELECT</code> 选列、<code>WHERE</code> 选行，两者独立（按名字找、只取 id）</li><li><strong>JOIN 执行顺序</strong>：配对（ON）→ 过滤（WHERE）→ 取列（SELECT）；<code>paper_id</code> 只筛关联行，<code>tag_id</code> 才是通往 <code>tags</code> 的钥匙</li><li><strong>关联表为什么长这样</strong>：每行是一条&quot;论文-标签&quot;关系，重复的 <code>tag_id</code>/<code>paper_id</code> 表示多对多</li><li><strong>复合主键为什么必须表级</strong>：单列可写列级（<code>id INTEGER PRIMARY KEY</code>，无逗号），多列只能表级（<code>PRIMARY KEY(a,b)</code>，有逗号）</li><li><strong><code>FOREIGN KEY</code> 的作用</strong>：引用完整性、删除保护、表达关系；建表顺序必须先被引用表</li><li><strong>SQLite 外键默认关闭</strong>：需要 <code>PRAGMA foreign_keys = ON</code>（每条连接）</li></ul>
+<h3>四、遗留问题</h3>
+<ul><li><code>get_db()</code> 里<strong>没有</strong> <code>PRAGMA foreign_keys = ON</code>，所以外键只是声明，未真正生效（当前靠&quot;先查论文存在&quot;在应用层兜底）。</li><li>建表顺序正确（papers → tags → paper_tags）。</li></ul>
+<h3>五、时间</h3>
+<table><thead><tr><th>段</th><th>时间</th><th>分钟</th></tr></thead><tbody><tr><td>上半段（讲解 + 半成品 + 骨架）</td><td>12:08:30–12:55:09</td><td>47</td></tr><tr><td>下午（重写 + 验收 + 答疑）</td><td>13:28:57–14:29:41</td><td>61</td></tr><tr><td>合计</td><td></td><td><strong>108</strong></td></tr></tbody></table></div>
 </details><details data-kind="其他" data-text="﻿# sync_status
 
 &gt; 双机 + u 盘同步状态；**u 盘为同步中转与备份；2026-11-25 起 pc-a / pc-b / u 盘三方一致**。
@@ -819,6 +923,8 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
 | 12-01 11:57 | pc-a → u 盘（教学原则写入 skill + plan） | 档案 1 文件 + skill 1 文件，sha 通过，退出 0；`skill_diff=0` |
 | 12-05 11:55 | **pc-a ← u 盘（pull）** | 9 文件（备份 8），sha 通过；m1-4 代码与会话记录到位，本地 pytest 4 passed；**退出 3**：u 盘残留 62 个 .pytest_cache 缓存（学员决定不删） |
 | 12-05 11:58 | pc-a 清理 u 盘 62 个 .pytest_cache 缓存（学员改选 c） | 删除 62 文件 + 13 空目录，逐个校验全部为缓存；`500=500 diff=0`，退出 0；基线更新为 500 |
+| 12-05 13:08 | pc-a → u 盘（m2-1 记录） | 7 文件（备份 6），sha 通过，退出 0；501=501 diff=0 |
+| 12-05 13:10 | pc-a 复习页重新生成并部署 | index.html 947,960 b / 148 条；线上 sha 与本地一致（ca7ee39b…） |
 
 ## 同步程序（按 sha256 识别）
 
@@ -847,7 +953,7 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
 - pc-b：已接入；最后一次 push 为 2026-11-30 14:05，其后 u 盘无新写入；
 - 结论：截至 2026-11-30 21:11，三方档案一致（pc-b 端未推送改动需下次在其本机确认）。
 ">
-<summary><span class="date">12-05 11:58</span><span>SYNC_STATUS</span><span class="kind">其他</span></summary>
+<summary><span class="date">12-05 13:10</span><span>SYNC_STATUS</span><span class="kind">其他</span></summary>
 <div class="body"><p>﻿# SYNC_STATUS</p>
 <blockquote>双机 + U 盘同步状态；<strong>U 盘为同步中转与备份；2026-11-25 起 PC-A / PC-B / U 盘三方一致</strong>。</blockquote>
 <h3>机器登记</h3>
@@ -859,7 +965,7 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
 <h3>备份清单（U 盘 <code>_manual_backups</code>）</h3>
 <table><thead><tr><th>备份</th><th>内容</th><th>校验</th></tr></thead><tbody><tr><td><code>PC-A_20261124_1333</code></td><td>PC-A learning + Skill</td><td>SHA OK</td></tr><tr><td><code>PC-A_20261124_1832</code></td><td>PC-A learning + Skill</td><td>SHA OK（426 文件）</td></tr><tr><td><code>USB_20261124_1833</code></td><td>U 盘 learning + Skill 现状</td><td>SHA OK（428 文件）</td></tr><tr><td><code>USB-learning-20261124_1417.zip</code></td><td>PC-B 同步前 U 盘备份</td><td>未逐项复核</td></tr><tr><td>PC-B 首次接入前备份</td><td><code>D:\_sync_backup\PC-B-20261125_0821\</code>（在 PC-B 本机）</td><td>PC-B 记录：learning 534 条、skills 9 条，SHA 通过</td></tr></tbody></table>
 <h3>同步历史</h3>
-<table><thead><tr><th>时间</th><th>事件</th><th>结果</th></tr></thead><tbody><tr><td>11-23 21:48</td><td>PC-A → U 盘（冻结前）</td><td>454 文件</td></tr><tr><td>11-24 14:17</td><td>PC-B 同步前备份 U 盘</td><td>zip 19.9 MB</td></tr><tr><td>11-24 14:26</td><td>PC-B ↔ U 盘双向同步</td><td>18 文件；2 个人工合并</td></tr><tr><td>11-24 18:35</td><td>PC-A 生成整合候选</td><td>待审核</td></tr><tr><td>11-24 18:40</td><td>修订后部署到 PC-A 本地</td><td>完成</td></tr><tr><td>11-24 18:52</td><td>PC-A → U 盘首次正式同步</td><td>27 文件，SHA 通过；学习档案+Skill 一致</td></tr><tr><td>11-24 20:10</td><td>PC-A → U 盘（晚间复测 2 会话记录）</td><td>9 文件（备份 4），SHA 通过，退出 0</td></tr><tr><td>11-24 20:15</td><td>PC-A → U 盘（复习页重新生成）</td><td>4 文件（备份 4），SHA 通过，退出 0</td></tr><tr><td>11-25 08:22</td><td><strong>PC-B 首次接入</strong></td><td>30 文件，<code>status</code> 退出 0</td></tr><tr><td>11-25 09:27</td><td>PC-B → U 盘</td><td>18 文件，verified</td></tr><tr><td>11-25 12:23</td><td>PC-B → U 盘</td><td>10 文件，verified</td></tr><tr><td>11-25 12:53</td><td>PC-B → U 盘</td><td>11 文件，verified</td></tr><tr><td>11-25 13:39</td><td>PC-B → U 盘</td><td>10 文件，verified</td></tr><tr><td>11-25 13:42</td><td>PC-B → U 盘（收尾补记录）</td><td>1 文件，verified</td></tr><tr><td>11-25 19:20</td><td><strong>PC-A ← U 盘（pull）</strong></td><td>31 文件（备份 8），SHA 通过，退出 0；<code>498=498 diff=0</code></td></tr><tr><td>11-25 20:19</td><td>PC-A → U 盘（晚间 HTTP 重测 3 记录）</td><td>7 文件（备份 4），SHA 通过，退出 0</td></tr><tr><td>11-25 20:22</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 737,270 B / 130 条；线上 SHA 与本地一致（<code>3430AF9E…</code>）</td></tr><tr><td>11-26 09:04</td><td>PC-B → U 盘</td><td>12 文件，verified</td></tr><tr><td>11-26 09:19</td><td>PC-B → U 盘</td><td>10 文件，verified</td></tr><tr><td>11-26 09:32</td><td>PC-B → U 盘</td><td>7 文件，verified</td></tr><tr><td>11-26 13:37</td><td>PC-B → U 盘（白天收尾）</td><td>19 文件，verified</td></tr><tr><td>11-26 20:36</td><td><strong>PC-A ← U 盘（pull）</strong></td><td>28 文件（备份 7），SHA 通过，退出 0；<code>522=522 diff=0</code></td></tr><tr><td>11-26 21:34</td><td>PC-A → U 盘（晚间 FastAPI 复习记录）</td><td>4 文件（备份 3），SHA 通过，退出 0</td></tr><tr><td>11-26 21:36</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 793,664 B / 135 条；线上 SHA 与本地一致（<code>C6D341C1…</code>）</td></tr><tr><td>11-27 10:14</td><td>PC-A → U 盘（FastAPI 第 3–4 课记录）</td><td>8 文件（备份 3），SHA 通过，退出 0</td></tr><tr><td>11-27 10:19</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 813,308 B / 136 条；线上 SHA 与本地一致（<code>06DCE5F5…</code>）</td></tr><tr><td>11-27 14:05</td><td>PC-A → U 盘（下午场记录：第 4 课验收 + products 小验收）</td><td>8 文件（备份 5），SHA 通过，退出 0</td></tr><tr><td>11-27 14:09</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 828,278 B / 137 条；线上 SHA 与本地一致（<code>F20080BA…</code>）</td></tr><tr><td>11-27 22:45</td><td>PC-A → U 盘（晚间复习记录）</td><td>4 文件（备份 3），SHA 通过，退出 0</td></tr><tr><td>11-27 22:48</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 837,196 B / 138 条；线上 SHA 与本地一致（<code>04362A4B…</code>）</td></tr><tr><td>11-27 22:52</td><td>PC-A → U 盘（晚间答疑 7 分钟计入，复习改 36 分钟）</td><td>4 文件（备份 4），SHA 通过，退出 0</td></tr><tr><td>11-27 22:56</td><td>PC-A 复习页再次生成并部署</td><td><code>index.html</code> 838,447 B / 138 条；线上 SHA 与本地一致（<code>F09FCAA7…</code>）</td></tr><tr><td>11-28 08:47</td><td>PC-A → U 盘（两次默写记录）</td><td>8 文件（备份 3），SHA 通过，退出 0</td></tr><tr><td>11-28 08:49</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 851,613 B / 139 条；线上 SHA 与本地一致（<code>12F30476…</code>）</td></tr><tr><td>11-28 18:02</td><td>PC-B ← U 盘（pull）</td><td>23 文件，verified</td></tr><tr><td>11-28 18:34</td><td>PC-B → U 盘</td><td>8 文件，verified</td></tr><tr><td>11-28 18:50</td><td>PC-B → U 盘（tickets 默写收尾）</td><td>8 文件，verified</td></tr><tr><td>11-30 14:05</td><td>PC-B → U 盘（notes 默写收尾）</td><td>9 文件，verified</td></tr><tr><td>11-30 21:11</td><td><strong>PC-A ← U 盘（pull）</strong></td><td>12 文件（备份 6），SHA 通过，退出 0；<code>543=543 diff=0</code></td></tr><tr><td>11-30 21:49</td><td>PC-A → U 盘（第 5 课动手记录）</td><td>6 文件（备份 5），SHA 通过，退出 0</td></tr><tr><td>11-30 21:52</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 886,073 B / 142 条；线上 SHA 与本地一致（<code>F1231BB0…</code>）</td></tr><tr><td>12-01 11:55</td><td>PC-A → U 盘（PaperTrack 计划 + 第 6 课记录）</td><td>10 文件（备份 3），SHA 通过，退出 0；<code>551=551</code></td></tr><tr><td>12-01 11:57</td><td>PC-A → U 盘（教学原则写入 Skill + PLAN）</td><td>档案 1 文件 + Skill 1 文件，SHA 通过，退出 0；<code>skill_diff=0</code></td></tr><tr><td>12-05 11:55</td><td><strong>PC-A ← U 盘（pull）</strong></td><td>9 文件（备份 8），SHA 通过；M1-4 代码与会话记录到位，本地 pytest 4 passed；<strong>退出 3</strong>：U 盘残留 62 个 .pytest_cache 缓存（学员决定不删）</td></tr><tr><td>12-05 11:58</td><td>PC-A 清理 U 盘 62 个 .pytest_cache 缓存（学员改选 C）</td><td>删除 62 文件 + 13 空目录，逐个校验全部为缓存；<code>500=500 diff=0</code>，退出 0；基线更新为 500</td></tr></tbody></table>
+<table><thead><tr><th>时间</th><th>事件</th><th>结果</th></tr></thead><tbody><tr><td>11-23 21:48</td><td>PC-A → U 盘（冻结前）</td><td>454 文件</td></tr><tr><td>11-24 14:17</td><td>PC-B 同步前备份 U 盘</td><td>zip 19.9 MB</td></tr><tr><td>11-24 14:26</td><td>PC-B ↔ U 盘双向同步</td><td>18 文件；2 个人工合并</td></tr><tr><td>11-24 18:35</td><td>PC-A 生成整合候选</td><td>待审核</td></tr><tr><td>11-24 18:40</td><td>修订后部署到 PC-A 本地</td><td>完成</td></tr><tr><td>11-24 18:52</td><td>PC-A → U 盘首次正式同步</td><td>27 文件，SHA 通过；学习档案+Skill 一致</td></tr><tr><td>11-24 20:10</td><td>PC-A → U 盘（晚间复测 2 会话记录）</td><td>9 文件（备份 4），SHA 通过，退出 0</td></tr><tr><td>11-24 20:15</td><td>PC-A → U 盘（复习页重新生成）</td><td>4 文件（备份 4），SHA 通过，退出 0</td></tr><tr><td>11-25 08:22</td><td><strong>PC-B 首次接入</strong></td><td>30 文件，<code>status</code> 退出 0</td></tr><tr><td>11-25 09:27</td><td>PC-B → U 盘</td><td>18 文件，verified</td></tr><tr><td>11-25 12:23</td><td>PC-B → U 盘</td><td>10 文件，verified</td></tr><tr><td>11-25 12:53</td><td>PC-B → U 盘</td><td>11 文件，verified</td></tr><tr><td>11-25 13:39</td><td>PC-B → U 盘</td><td>10 文件，verified</td></tr><tr><td>11-25 13:42</td><td>PC-B → U 盘（收尾补记录）</td><td>1 文件，verified</td></tr><tr><td>11-25 19:20</td><td><strong>PC-A ← U 盘（pull）</strong></td><td>31 文件（备份 8），SHA 通过，退出 0；<code>498=498 diff=0</code></td></tr><tr><td>11-25 20:19</td><td>PC-A → U 盘（晚间 HTTP 重测 3 记录）</td><td>7 文件（备份 4），SHA 通过，退出 0</td></tr><tr><td>11-25 20:22</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 737,270 B / 130 条；线上 SHA 与本地一致（<code>3430AF9E…</code>）</td></tr><tr><td>11-26 09:04</td><td>PC-B → U 盘</td><td>12 文件，verified</td></tr><tr><td>11-26 09:19</td><td>PC-B → U 盘</td><td>10 文件，verified</td></tr><tr><td>11-26 09:32</td><td>PC-B → U 盘</td><td>7 文件，verified</td></tr><tr><td>11-26 13:37</td><td>PC-B → U 盘（白天收尾）</td><td>19 文件，verified</td></tr><tr><td>11-26 20:36</td><td><strong>PC-A ← U 盘（pull）</strong></td><td>28 文件（备份 7），SHA 通过，退出 0；<code>522=522 diff=0</code></td></tr><tr><td>11-26 21:34</td><td>PC-A → U 盘（晚间 FastAPI 复习记录）</td><td>4 文件（备份 3），SHA 通过，退出 0</td></tr><tr><td>11-26 21:36</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 793,664 B / 135 条；线上 SHA 与本地一致（<code>C6D341C1…</code>）</td></tr><tr><td>11-27 10:14</td><td>PC-A → U 盘（FastAPI 第 3–4 课记录）</td><td>8 文件（备份 3），SHA 通过，退出 0</td></tr><tr><td>11-27 10:19</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 813,308 B / 136 条；线上 SHA 与本地一致（<code>06DCE5F5…</code>）</td></tr><tr><td>11-27 14:05</td><td>PC-A → U 盘（下午场记录：第 4 课验收 + products 小验收）</td><td>8 文件（备份 5），SHA 通过，退出 0</td></tr><tr><td>11-27 14:09</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 828,278 B / 137 条；线上 SHA 与本地一致（<code>F20080BA…</code>）</td></tr><tr><td>11-27 22:45</td><td>PC-A → U 盘（晚间复习记录）</td><td>4 文件（备份 3），SHA 通过，退出 0</td></tr><tr><td>11-27 22:48</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 837,196 B / 138 条；线上 SHA 与本地一致（<code>04362A4B…</code>）</td></tr><tr><td>11-27 22:52</td><td>PC-A → U 盘（晚间答疑 7 分钟计入，复习改 36 分钟）</td><td>4 文件（备份 4），SHA 通过，退出 0</td></tr><tr><td>11-27 22:56</td><td>PC-A 复习页再次生成并部署</td><td><code>index.html</code> 838,447 B / 138 条；线上 SHA 与本地一致（<code>F09FCAA7…</code>）</td></tr><tr><td>11-28 08:47</td><td>PC-A → U 盘（两次默写记录）</td><td>8 文件（备份 3），SHA 通过，退出 0</td></tr><tr><td>11-28 08:49</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 851,613 B / 139 条；线上 SHA 与本地一致（<code>12F30476…</code>）</td></tr><tr><td>11-28 18:02</td><td>PC-B ← U 盘（pull）</td><td>23 文件，verified</td></tr><tr><td>11-28 18:34</td><td>PC-B → U 盘</td><td>8 文件，verified</td></tr><tr><td>11-28 18:50</td><td>PC-B → U 盘（tickets 默写收尾）</td><td>8 文件，verified</td></tr><tr><td>11-30 14:05</td><td>PC-B → U 盘（notes 默写收尾）</td><td>9 文件，verified</td></tr><tr><td>11-30 21:11</td><td><strong>PC-A ← U 盘（pull）</strong></td><td>12 文件（备份 6），SHA 通过，退出 0；<code>543=543 diff=0</code></td></tr><tr><td>11-30 21:49</td><td>PC-A → U 盘（第 5 课动手记录）</td><td>6 文件（备份 5），SHA 通过，退出 0</td></tr><tr><td>11-30 21:52</td><td>PC-A 复习页重新生成并部署</td><td><code>index.html</code> 886,073 B / 142 条；线上 SHA 与本地一致（<code>F1231BB0…</code>）</td></tr><tr><td>12-01 11:55</td><td>PC-A → U 盘（PaperTrack 计划 + 第 6 课记录）</td><td>10 文件（备份 3），SHA 通过，退出 0；<code>551=551</code></td></tr><tr><td>12-01 11:57</td><td>PC-A → U 盘（教学原则写入 Skill + PLAN）</td><td>档案 1 文件 + Skill 1 文件，SHA 通过，退出 0；<code>skill_diff=0</code></td></tr><tr><td>12-05 11:55</td><td><strong>PC-A ← U 盘（pull）</strong></td><td>9 文件（备份 8），SHA 通过；M1-4 代码与会话记录到位，本地 pytest 4 passed；<strong>退出 3</strong>：U 盘残留 62 个 .pytest_cache 缓存（学员决定不删）</td></tr><tr><td>12-05 11:58</td><td>PC-A 清理 U 盘 62 个 .pytest_cache 缓存（学员改选 C）</td><td>删除 62 文件 + 13 空目录，逐个校验全部为缓存；<code>500=500 diff=0</code>，退出 0；基线更新为 500</td></tr><tr><td>12-05 13:08</td><td>PC-A → U 盘（M2-1 记录）</td><td>7 文件（备份 6），SHA 通过，退出 0；501=501 diff=0</td></tr><tr><td>12-05 13:10</td><td>PC-A 复习页重新生成并部署</td><td>index.html 947,960 B / 148 条；线上 SHA 与本地一致（CA7EE39B…）</td></tr></tbody></table>
 <h3>同步程序（按 SHA256 识别）</h3>
 <table><thead><tr><th>位置</th><th>实际 SHA256</th><th>说明</th></tr></thead><tbody><tr><td>PC-A <code>learning/tools/sync.py</code></td><td><code>f984cbe9…</code></td><td>当前使用（v5 + 备份文件排除补丁）</td></tr><tr><td>U 盘 <code>sync-tools/sync.py</code></td><td><code>f984cbe9…</code></td><td>当前使用；与 PC-A 相同</td></tr><tr><td>原始交付 <code>sync-delivery-20261124_153501/sync.py</code></td><td><code>0c025559…</code></td><td>作为基线保留</td></tr></tbody></table>
 <ul><li>两端程序 SHA 一致；37/37 测试通过；不得仅凭非正式版本号判断版本；</li><li>PC-B 侧程序版本见其 <code>CURRENT_STATE</code> 记录（同为 <code>f984cbe9…</code>），本机未直接读取 PC-B 文件。</li></ul>
@@ -867,6 +973,65 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
 <ul><li>[x] PC-A 与 U 盘学习档案一致（2026-12-01 11:55：551 文件，diff=0，Skill diff=0）；</li><li>[x] PC-A 建立自己的基线（<code>_sync/baselines/&lt;本机&gt;.json</code>）；</li><li>[x] PC-B 实际路径与主机名复核（<code>QY</code> / <code>学习目录\learning</code>，已核验）；</li><li>[x] PC-B 首次接入（2026-11-25 08:22，30 文件，退出 0）；</li><li>[x] PC-B 建立自己的基线（<code>_sync/baselines/QY.json</code>）；</li><li>[ ] PC-B 自 11-30 14:05 之后是否有未推送的本地改动——本机不可见，下次在 PC-B 上跑 <code>sync-status</code> 确认；</li><li>[ ] <strong>U 盘上残留 10 个旧练习仓库的 <code>.git</code> 目录</strong>（<code>code/2026-11-21-git-conflict</code> 等，为启用 <code>.git</code> 排除规则前的历史拷贝）；当前 <code>sync.py</code> 已排除 <code>.git</code>，PaperTrack 仓库未被同步。是否清理待学员决定（属删除操作，未执行）。</li></ul>
 <h3>当前状态</h3>
 <ul><li>PC-A 与 U 盘：学习档案与 Skill <strong>已一致</strong>（551 = 551，diff = 0）；</li><li>PC-B：已接入；最后一次 push 为 2026-11-30 14:05，其后 U 盘无新写入；</li><li>结论：截至 2026-11-30 21:11，三方档案一致（PC-B 端未推送改动需下次在其本机确认）。</li></ul></div>
+</details><details data-kind="其他" data-text="# papertrack m2-1：`tags` 表 + `post /tags` + `get /tags`
+
+- 时间：2026-12-05 12:00–13:06，**66 分钟**
+- 目录：`learning/projects/papertrack`，端口 8008
+- 起点：m1-1～m1-4 已提交 `d480d18`
+
+## 结果：m2-1 **通过**（`hinted_run`）
+
+| 验收 | 结果 |
+|---|---|
+| `post /tags { name : ml-abc }` | **201** `{ id :2, name : ml-abc }` |
+| 同名再发 | **409** `{ detail : 重名 }` |
+| `get /tags` | 200，2 条，`total=2` |
+| `pytest -q` | **5 passed** |
+| 重启服务后再查 | 数据仍在 |
+
+## 被指出的 5 处
+
+| # | 问题 | 性质 |
+|---|---|---|
+| 1 | `@app.post( /tag )` 少 `s` | 路由 |
+| 2 | `select 1 form tags` | 拼写 |
+| 3 | `where name=?` 没给参数元组 | 绑定 |
+| 4 | `if m.rowcount == 0` 判 select | 游标语义（第 3 次） |
+| 5 | `fetchone()` 之后对**元组**取 `.rowcount` | 同上 |
+
+另：空名检查原本写在查库之后，已移到前面。
+
+## 今日讲解要点（学员提问驱动）
+
+- **`select 1 ...`**：只做“存在性检查”，不关心列值；配合 `fetchone() is none` 判断。
+- **`fetch` 前是游标、`fetch` 后是数据**：`execute(...)` → 游标（可 `rowcount`）；`.fetchone()` → 行或 `none`（只能判 `is none`）。
+- 一句话口诀：**`fetch` 决定“有没有”，`rowcount` 决定“改没改”**。
+- `exists(select 1 ...)` 是更标准的写法，当前阶段不用。
+
+## 掌握情况
+
+- 能独立写出建表、201/409、列表包装；
+- 但“游标 vs 行”的区分仍会在写的时候混——已记录为复发点（本周第 3 次）。
+
+## 待办
+
+- **m2-2**：`paper_tags` 关联表（复合主键）+ `post /papers/{pid}/tags` + `get /papers/{pid}/tags`。
+- 提交：`3f504f6`。
+">
+<summary><span class="date">12-05 13:06</span><span>PaperTrack M2-1：`tags` 表 + `POST /tags` + `GET /tags`</span><span class="kind">其他</span></summary>
+<div class="body"><h2>PaperTrack M2-1：<code>tags</code> 表 + <code>POST /tags</code> + <code>GET /tags</code></h2>
+<ul><li>时间：2026-12-05 12:00–13:06，<strong>66 分钟</strong></li><li>目录：<code>learning/projects/papertrack</code>，端口 8008</li><li>起点：M1-1～M1-4 已提交 <code>d480d18</code></li></ul>
+<h3>结果：M2-1 <strong>通过</strong>（<code>HINTED_RUN</code>）</h3>
+<table><thead><tr><th>验收</th><th>结果</th></tr></thead><tbody><tr><td><code>POST /tags {&quot;name&quot;:&quot;ml-abc&quot;}</code></td><td><strong>201</strong> <code>{&quot;id&quot;:2,&quot;name&quot;:&quot;ml-abc&quot;}</code></td></tr><tr><td>同名再发</td><td><strong>409</strong> <code>{&quot;detail&quot;:&quot;重名&quot;}</code></td></tr><tr><td><code>GET /tags</code></td><td>200，2 条，<code>total=2</code></td></tr><tr><td><code>pytest -q</code></td><td><strong>5 passed</strong></td></tr><tr><td>重启服务后再查</td><td>数据仍在</td></tr></tbody></table>
+<h3>被指出的 5 处</h3>
+<table><thead><tr><th>#</th><th>问题</th><th>性质</th></tr></thead><tbody><tr><td>1</td><td><code>@app.post(&quot;/tag&quot;)</code> 少 <code>s</code></td><td>路由</td></tr><tr><td>2</td><td><code>SELECT 1 FORM tags</code></td><td>拼写</td></tr><tr><td>3</td><td><code>WHERE name=?</code> 没给参数元组</td><td>绑定</td></tr><tr><td>4</td><td><code>if m.rowcount == 0</code> 判 SELECT</td><td>游标语义（第 3 次）</td></tr><tr><td>5</td><td><code>fetchone()</code> 之后对<strong>元组</strong>取 <code>.rowcount</code></td><td>同上</td></tr></tbody></table>
+<p>另：空名检查原本写在查库之后，已移到前面。</p>
+<h3>今日讲解要点（学员提问驱动）</h3>
+<ul><li><strong><code>SELECT 1 ...</code></strong>：只做“存在性检查”，不关心列值；配合 <code>fetchone() is None</code> 判断。</li><li><strong><code>fetch</code> 前是游标、<code>fetch</code> 后是数据</strong>：<code>execute(...)</code> → 游标（可 <code>rowcount</code>）；<code>.fetchone()</code> → 行或 <code>None</code>（只能判 <code>is None</code>）。</li><li>一句话口诀：<strong><code>fetch</code> 决定“有没有”，<code>rowcount</code> 决定“改没改”</strong>。</li><li><code>EXISTS(SELECT 1 ...)</code> 是更标准的写法，当前阶段不用。</li></ul>
+<h3>掌握情况</h3>
+<ul><li>能独立写出建表、201/409、列表包装；</li><li>但“游标 vs 行”的区分仍会在写的时候混——已记录为复发点（本周第 3 次）。</li></ul>
+<h3>待办</h3>
+<ul><li><strong>M2-2</strong>：<code>paper_tags</code> 关联表（复合主键）+ <code>POST /papers/{pid}/tags</code> + <code>GET /papers/{pid}/tags</code>。</li><li>提交：<code>3f504f6</code>。</li></ul></div>
 </details><details data-kind="其他" data-text="# papertrack m1-4：`delete` + 过滤 + 分页（2026-12-04）
 
 - 时间：12:05:40–13:46:20（**101 分钟**：开发 41 分钟 + 讲解答疑 60 分钟）
